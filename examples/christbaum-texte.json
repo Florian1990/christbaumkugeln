@@ -1,0 +1,20 @@
+{
+  "game": "christbaumkugeln",
+  "kind": "texts",
+  "version": "1.0.0",
+  "mode": "dependencies",
+  "texts": [
+    {"text": "Willkommen am Christbaum! Heute darfst du dir einen Tee kochen und einfach nur aus dem Fenster schauen.", "returns": false, "requires": []},
+    {"text": "Rätsel, Teil 1: Ich habe Nadeln, kann aber nicht nähen. Wer bin ich?", "returns": false, "requires": []},
+    {"text": "Rätsel, Teil 2: Es war der Christbaum. Hättest du es gewusst?", "returns": false, "requires": [2]},
+    {"text": "Gutschein: einmal Plätzchen naschen, ohne zu fragen.", "returns": true, "requires": []},
+    {"text": "Hör heute ein Lied, das du als Kind geliebt hast.", "returns": false, "requires": []},
+    {"text": "Ruf jemanden an, von dem du lange nichts gehört hast.", "returns": false, "requires": []},
+    {"text": "Zünde eine Kerze an und erzähle von deinem schönsten Weihnachtsfest.", "returns": false, "requires": []},
+    {"text": "Spaziergang! Wer zuerst einen beleuchteten Garten sieht, bekommt den ersten Punsch.", "returns": false, "requires": []},
+    {"text": "Schreib drei Dinge auf, über die du dich heute gefreut hast.", "returns": false, "requires": []},
+    {"text": "Heute ist Filmabend. Du suchst aus!", "returns": false, "requires": []},
+    {"text": "Bastle einen Stern aus Papier und schenk ihn weiter.", "returns": false, "requires": []},
+    {"text": "Das große Finale: Alle Hinweise sind gefunden. Schau unter den Baum!", "returns": false, "requires": [3, 7, 10]}
+  ]
+}

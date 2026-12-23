@@ -1,0 +1,74 @@
+{
+  "game": "christbaumkugeln",
+  "kind": "save",
+  "version": "1.0.0",
+  "calendar": {
+    "entries": [
+      {
+        "id": 1,
+        "text": "Eins\nmit zweiter Zeile",
+        "returns": false,
+        "requires": [
+          3
+        ]
+      },
+      {
+        "id": 2,
+        "text": "Zwei „Grüße“",
+        "returns": true,
+        "requires": []
+      },
+      {
+        "id": 4,
+        "text": "Vier 🎄",
+        "returns": false,
+        "requires": []
+      },
+      {
+        "id": 3,
+        "text": "Drei",
+        "returns": false,
+        "requires": []
+      }
+    ],
+    "mode": "dependencies",
+    "next_id": 5,
+    "draw_no": 2,
+    "draw_count": {
+      "4": 1,
+      "2": 1
+    },
+    "last_drawn": {
+      "4": 1,
+      "2": 2
+    },
+    "tree": {
+      "2": 10,
+      "3": 22,
+      "1": 25
+    },
+    "logbook": [
+      {
+        "date": "2026-12-01T08:00:00",
+        "entry": 4,
+        "ornament": 6,
+        "text": "Vier 🎄"
+      },
+      {
+        "date": "2026-12-02T09:30:00",
+        "entry": 2,
+        "ornament": 25,
+        "text": "Zwei „Grüße“"
+      }
+    ]
+  },
+  "pin": {
+    "salt": "70879150d87bcb959a91cb5bc95f6e25",
+    "hash": "a37ef465bf3c3e550f8b879a460260f962ad891b970a2740c5efe39c28f5591b"
+  },
+  "settings": {
+    "language": "de",
+    "music": 0.25,
+    "sound": 0.75
+  }
+}

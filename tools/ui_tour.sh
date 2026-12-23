@@ -1,0 +1,10 @@
+#!/bin/bash
+# Plays through the game on a virtual screen and stores screenshots.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export SHOTS="${1:-$PWD/dist/shots}" SAMPLE="$PWD/examples/christbaum-texte.json"
+mkdir -p "$SHOTS" dist
+touch dist/.gdignore
+SHOTS="$(cd "$SHOTS" && pwd)"
+exec xvfb-run -a -s "-screen 0 1600x1300x24" \
+  godot --path . --audio-driver Dummy --rendering-driver opengl3 res://tests/ui_tour.tscn

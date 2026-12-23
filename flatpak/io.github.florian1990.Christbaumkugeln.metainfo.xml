@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- @VERSION@ and @DATE@ are filled in by tools/build_flatpak.sh -->
+<component type="desktop-application">
+  <id>io.github.florian1990.Christbaumkugeln</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Christbaumkugeln</name>
+  <summary>A Christmas tree with a text in every ornament</summary>
+  <summary xml:lang="de">Ein Christbaum mit einem Text in jeder Kugel</summary>
+  <developer id="io.github.florian1990">
+    <name>Florian1990</name>
+  </developer>
+  <description>
+    <p>A small game, a bit like an Advent calendar: there is an ornament on the tree for every text. Take one off to read what is inside.</p>
+    <p xml:lang="de">Ein kleines Spiel, ein bisschen wie ein Adventskalender: Am Baum hängt für jeden Text eine Kugel. Wer eine abnimmt, bekommt den Text zu lesen.</p>
+    <p>Write the texts yourself or import a collection from someone else.</p>
+    <p xml:lang="de">Die Texte schreibst du selbst oder importierst sie von jemand anderem.</p>
+  </description>
+  <launchable type="desktop-id">io.github.florian1990.Christbaumkugeln.desktop</launchable>
+  <url type="homepage">https://github.com/Florian1990/christbumkugeln</url>
+  <url type="bugtracker">https://github.com/Florian1990/christbumkugeln/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

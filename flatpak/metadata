@@ -1,0 +1,10 @@
+[Application]
+name=io.github.florian1990.Christbaumkugeln
+runtime=org.freedesktop.Platform/x86_64/26.08
+sdk=org.freedesktop.Sdk/x86_64/26.08
+command=christbaumkugeln
+
+[Context]
+shared=ipc;
+sockets=wayland;fallback-x11;pulseaudio;
+devices=dri;

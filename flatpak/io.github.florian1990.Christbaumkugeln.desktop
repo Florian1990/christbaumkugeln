@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Christbaumkugeln
+GenericName=Christmas tree game
+GenericName[de]=Christbaum-Spiel
+Comment=Take an ornament off the tree and read what is inside
+Comment[de]=Kugeln vom Christbaum nehmen und Texte lesen
+Exec=christbaumkugeln
+Icon=io.github.florian1990.Christbaumkugeln
+Categories=Game;
+StartupWMClass=Christbaumkugeln

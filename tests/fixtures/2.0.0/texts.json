@@ -1,0 +1,47 @@
+{
+  "game": "christbaumkugeln",
+  "kind": "texts",
+  "version": "2.0.0",
+  "mode": "dependencies",
+  "texts": [
+    {
+      "text": {
+        "sealed": "reuGbjL5IR3jwXOG3oB6IcE05Vn6uQCl25rKFKrNs8pmMvkISkTrXtgCyILseiKeuKR74ORTCJB7pfu7REEA/IaehrMQfYbytNqpmm8fBVQ="
+      },
+      "returns": false,
+      "requires": {
+        "sealed": "4ZoHGbmy4V3EUNx6wO8JTvR1gKmDZ024ah3XarwQ1waHCLhiOqCFYHIedHBfgg9amIk54MQlfn6n//JQ998WHg=="
+      }
+    },
+    {
+      "text": {
+        "sealed": "ZIaNLtYtIy7pYP7Dt5w6AgO5aoEws7kOz+c++scuGMIslnsZakd9MYf9Hd9lZb9G22ENHhMy3DuN5Iu72bV2waxXnyOraIZbLsGfKHjairk="
+      },
+      "returns": true,
+      "requires": {
+        "sealed": "0uFLn4l1/f9vdZShqkXrM0BPYaLuRD/7Wx+tCwnwYC8vEk/PeAf/or1C1fok2QkFnS882Enez/I48DZ8YK1qWw=="
+      }
+    },
+    {
+      "text": {
+        "sealed": "ZxUnrzg2TMcH09qiX7Qgr1qUWg0bigXy9vbsYT9LIQaDRtkXLPHvDJysWRugT3ktm3nWq5GBCPqa7w3lrHKrHA=="
+      },
+      "returns": false,
+      "requires": {
+        "sealed": "tyE4nL2wJkjOddpkhsCPVbT2dxO3rx5+PVcRiS0F7d8A6nAV9Wh6//Bc9iVSptE6+9DmTInOO/pmJqp1SHmpGQ=="
+      }
+    },
+    {
+      "text": {
+        "sealed": "NMoKG4FQuMvoXDIGf4FL3lxwqfqQqv580/SA5XDgEhOGFVxDbRuUvEXKD+LOyZQjQ+D8qXwyd+rcnGSlcQpcJA=="
+      },
+      "returns": false,
+      "requires": {
+        "sealed": "iyRKONqKIvktnHQzjqulxvBAxmo2qrPsXOXabD6zfzXySjjWQc8LokL0k7FuFMQTBWmFUO8yDSveG036NlVF0w=="
+      }
+    }
+  ],
+  "pin": {
+    "sealed": "qmUn/DBiFCUArux4FqJE/D5OmyKHZTI/eL1tUpNpcoYZ28/5JY0qN9dxSWT3F7k052pV2ywQbSdm6JT27nRSFWz7R3yTzQuvqT04GcZRWxCR9zeuBwyeJM9cokVBKi5hfun2LzPkEVK+qJpBqPK66DPh9ceTlo5teeaoS4mcLcmT5oRkib4A8tbRUJ6L9HKbqoUPKxDGidXjvQBkuBzkJnP++Nm2GxwJx3nO1DLg68c="
+  }
+}
