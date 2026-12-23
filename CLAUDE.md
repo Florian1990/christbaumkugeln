@@ -24,7 +24,7 @@ tools/test_updater.sh                                        # Updater gegen ein
 tools/build.sh                                               # beide Tests, dann ZIPs und MSI nach dist/
 tools/build_flatpak.sh                                       # nach build.sh: Flatpak-Paketquelle nach dist/pages
 tools/ui_tour.sh                                             # Mausklicks durchs Spiel, Bilder in dist/shots
-tools/smoke_windows.sh                                       # Windows-Build unter Wine, als root, nach build.sh
+tools/smoke_windows.sh                                       # Windows-Build unter Wine, nach build.sh; als root nur bei Wine vor Version 10
 ```
 
 - `run_tests.gd` führt alle Methoden `test_*` aus; einen Filter für einzelne Tests gibt es nicht.
@@ -66,7 +66,7 @@ tools/smoke_windows.sh                                       # Windows-Build unt
 
 ## Stolperfallen
 
-- Wine 9 aus Ubuntu 24.04 stürzt mit Godot 4.7 ab. `smoke_windows.sh` lädt deshalb Wine 10 nach
-  `dist/wine10` und startet es mit leerer Umgebung.
+- Wine 9 aus Ubuntu 24.04 stürzt mit Godot 4.7 ab. Ist das installierte Wine älter als 10,
+  lädt `smoke_windows.sh` deshalb Wine 10 nach `dist/wine10`. Es startet Wine immer mit leerer Umgebung.
 - `OS.create_process` setzt Argumente wie `NAME=wert` in Anführungszeichen, `msiexec` versteht sie dann
   nicht. Die MSI erkennt ein Update aus dem Spiel deshalb an `/passive` (`UILevel = 3`).

@@ -1,7 +1,9 @@
 #!/bin/bash
 # Packs dist/linux as Flatpak and writes the website with the package repository to
 # dist/pages. Run after tools/build.sh.
-# Needs: apt-get install flatpak ostree appstream appstream-compose desktop-file-utils gnupg
+# Needs:
+#   Ubuntu: apt-get install flatpak ostree appstream appstream-compose desktop-file-utils gnupg
+#   Fedora: dnf install flatpak ostree appstream appstream-compose desktop-file-utils gnupg2
 #
 # FLATPAK_GPG_KEY: private key (gpg --export-secret-keys --armor) that signs the packages.
 #   Without it a throwaway key is used, which is good for trying things out only.

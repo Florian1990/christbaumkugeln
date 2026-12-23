@@ -96,7 +96,7 @@ tools/build.sh                # testen, dann ZIPs und MSI nach dist/ (unter Linu
 tools/build_flatpak.sh        # danach: Flatpak mit Paketquelle nach dist/pages
 tools/test_updater.sh         # testet die Updates gegen ein nachgestelltes GitHub
 tools/ui_tour.sh              # spielt mit Mausklicks durch, Screenshots nach dist/shots
-tools/smoke_windows.sh        # startet den Windows-Build unter Wine (als root)
+tools/smoke_windows.sh        # startet den Windows-Build unter Wine (als root nur bei Wine vor Version 10)
 ```
 
 | Ordner | Inhalt |

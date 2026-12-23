@@ -1,7 +1,9 @@
 #!/bin/bash
 # Builds the libraries in bin/: build.sh [linux|windows], default: both.
 # Downloads the Argon2 reference implementation once and checks it. Needs godot 4.7.2,
-# curl, gcc and, for Windows: apt-get install gcc-mingw-w64-x86-64
+# curl, gcc and, for Windows:
+#   Ubuntu: apt-get install gcc-mingw-w64-x86-64
+#   Fedora: dnf install mingw64-gcc mingw64-winpthreads-static
 set -euo pipefail
 cd "$(dirname "$0")"
 version=20190702

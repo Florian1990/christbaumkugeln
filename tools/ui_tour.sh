@@ -1,5 +1,8 @@
 #!/bin/bash
 # Plays through the game on a virtual screen and stores screenshots.
+# Needs:
+#   Ubuntu: apt-get install xvfb xauth
+#   Fedora: dnf install xorg-x11-server-Xvfb
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export SHOTS="${1:-$PWD/dist/shots}" SAMPLE="$PWD/examples/christbaum-texte.json"
