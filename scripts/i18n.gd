@@ -1,0 +1,145 @@
+extends Node
+## Autoload: the texts of the user interface. Order: German, English.
+
+const LANGUAGES: Array[String] = ["de", "en"]
+const TEXTS := {
+	"APP": ["Christbaumkugeln", "Christmas Ornaments"],
+	"OK": ["In Ordnung", "OK"],
+	"CANCEL": ["Abbrechen", "Cancel"],
+	"SAVE": ["Speichern", "Save"],
+	"CLOSE": ["Schließen", "Close"],
+	"DELETE": ["Löschen", "Delete"],
+
+	"LOGBOOK": ["Logbuch", "Logbook"],
+	"LOGBOOK_EMPTY": ["Noch keine Kugel abgenommen.\nTippe eine Kugel am Baum an!",
+		"No ornament taken yet.\nTap an ornament on the tree!"],
+	"DATE": ["{day}. {month} {year}, {time} Uhr", "{month} {day}, {year}, {time}"],
+	"MONTHS": ["Januar,Februar,März,April,Mai,Juni,Juli,August,September,Oktober,November,Dezember",
+		"January,February,March,April,May,June,July,August,September,October,November,December"],
+
+	"WELCOME": ["Am Baum hängen noch keine Kugeln. Für jeden Text, den du anlegst, erscheint eine.",
+		"There are no ornaments on the tree yet. One appears for every text you add."],
+	"WELCOME_BUTTON": ["Texte anlegen", "Add texts"],
+	"FINISHED": ["Alle Kugeln sind abgenommen. Im Logbuch kannst du alles nachlesen.",
+		"All ornaments have been taken. You can read everything again in the logbook."],
+
+	"TODAY_TITLE": ["Heute schon eine Kugel", "Already one today"],
+	"TODAY_TEXT": ["Du hast heute bereits eine Kugel abgenommen. Möchtest du trotzdem noch eine?",
+		"You have already taken an ornament today. Would you like another one anyway?"],
+	"TODAY_WAIT": ["Bis morgen warten", "Wait until tomorrow"],
+	"TODAY_TAKE": ["Trotzdem abnehmen", "Take it anyway"],
+
+	"SETTINGS": ["Einstellungen", "Settings"],
+	"LANGUAGE": ["Sprache", "Language"],
+	"LANGUAGE_SYSTEM": ["Wie im System", "Same as system"],
+	"MUSIC": ["Musik", "Music"],
+	"SOUND": ["Klänge", "Sounds"],
+
+	"MANAGE": ["Verwaltung", "Manage"],
+	"TAB_TEXTS": ["Texte", "Texts"],
+	"TAB_RULES": ["Regeln und Dateien", "Rules and files"],
+	"TEXTS_EMPTY": ["Noch keine Texte.", "No texts yet."],
+	"TEXT_ADD": ["Neuer Text", "New text"],
+	"TEXT_NEW": ["Neuer Text", "New text"],
+	"TEXT_EDIT": ["Text {n}", "Text {n}"],
+	"TEXT_PLACEHOLDER": ["Was soll beim Abnehmen der Kugel erscheinen?",
+		"What should appear when the ornament is taken?"],
+	"TEXT_DELETE": ["Text {n} wirklich löschen?", "Really delete text {n}?"],
+	"TEXT_DISCARD": ["Änderungen verwerfen?", "Discard your changes?"],
+	"DISCARD": ["Verwerfen", "Discard"],
+	"RETURNS": ["Kugel kommt zurück an den Baum und kann erneut gezogen werden",
+		"Ornament returns to the tree and can be drawn again"],
+	"REQUIRES": ["Erst ziehen, wenn alle diese Texte schon gezogen wurden:",
+		"Only draw once all of these texts have been drawn:"],
+	"REQUIRES_NONE": ["Es gibt noch keine anderen Texte.", "There are no other texts yet."],
+	"REQUIRES_OFF": ["Abhängigkeiten lassen sich festlegen, wenn unter „Regeln und Dateien“ die Reihenfolge „Abhängigkeiten“ gewählt ist.",
+		"Dependencies can be set when the order “Dependencies” is selected under “Rules and files”."],
+	"BADGE_DRAWN": ["schon gezogen", "already drawn"],
+	"BADGE_RETURNS": ["kommt zurück", "returns"],
+	"BADGE_REQUIRES": ["nach Text {n}", "after text {n}"],
+
+	"ORDER": ["Reihenfolge der Texte", "Order of the texts"],
+	"ORDER_RANDOM": ["Zufällig", "Random"],
+	"ORDER_FIXED": ["Feste Reihenfolge", "Fixed order"],
+	"ORDER_DEPENDENCIES": ["Abhängigkeiten", "Dependencies"],
+	"ORDER_RANDOM_HINT": ["Jede Kugel bringt irgendeinen noch nicht gezogenen Text.",
+		"Every ornament brings any text that has not been drawn yet."],
+	"ORDER_FIXED_HINT": ["Die Texte erscheinen in der Reihenfolge der Liste, egal welche Kugel gewählt wird.",
+		"The texts appear in list order, no matter which ornament is chosen."],
+	"ORDER_DEPENDENCIES_HINT": ["Zufällig, aber ein Text kommt erst, wenn die dafür festgelegten Texte schon gezogen wurden.",
+		"Random, but a text only comes up once the texts it depends on have been drawn."],
+
+	"PIN": ["PIN-Schutz der Verwaltung", "PIN protection"],
+	"PIN_HINT": ["Damit niemand versehentlich vorab die Texte liest.", "So that nobody reads the texts in advance by accident."],
+	"PIN_TITLE": ["Geheime PIN", "Secret PIN"],
+	"PIN_SET": ["PIN festlegen", "Set PIN"],
+	"PIN_CHANGE": ["PIN ändern", "Change PIN"],
+	"PIN_REMOVE": ["PIN entfernen", "Remove PIN"],
+	"PIN_ENTER": ["Die Verwaltung ist geschützt. Bitte gib die PIN ein.", "This area is protected. Please enter the PIN."],
+	"PIN_NEW": ["Neue PIN (4 bis 8 Ziffern)", "New PIN (4 to 8 digits)"],
+	"PIN_REPEAT": ["PIN wiederholen", "Repeat PIN"],
+	"PIN_WRONG": ["Die PIN stimmt nicht.", "Wrong PIN."],
+	"PIN_FORMAT": ["Bitte 4 bis 8 Ziffern eingeben.", "Please enter 4 to 8 digits."],
+	"PIN_MISMATCH": ["Die beiden Eingaben sind verschieden.", "The two entries differ."],
+
+	"FILES": ["Texte weitergeben", "Pass on texts"],
+	"FILES_HINT": ["Exportiere die Texte in eine Datei und importiere sie auf einem anderen Gerät. Eine festgelegte PIN wird mitgegeben.",
+		"Export the texts to a file and import it on another device. A PIN, if set, goes along."],
+	"EXPORT": ["Exportieren", "Export"],
+	"IMPORT": ["Importieren", "Import"],
+	"FILE_NAME": ["christbaum-texte.json", "ornament-texts.json"],
+	"FILE_FILTER": ["Textsammlung", "Text collection"],
+	"EXPORT_DONE": ["Die Texte wurden exportiert.", "The texts have been exported."],
+	"EXPORT_FAILED": ["Die Datei konnte nicht geschrieben werden.", "The file could not be written."],
+	"IMPORT_FAILED": ["Diese Datei enthält keine Christbaumkugel-Texte.", "This file does not contain ornament texts."],
+	"IMPORT_NEWER": ["Diese Datei stammt aus einer neueren Version des Spiels. Bitte aktualisiere zuerst das Spiel.",
+		"This file comes from a newer version of the game. Please update the game first."],
+	"IMPORT_ASK": ["Die Datei enthält {n} Texte. Sollen sie die vorhandenen ersetzen oder dazukommen? Beim Ersetzen beginnt der Baum von vorn, das Logbuch bleibt erhalten.",
+		"The file contains {n} texts. Should they replace the existing ones or be added? Replacing starts the tree afresh and keeps the logbook."],
+	"IMPORT_REPLACE": ["Ersetzen", "Replace"],
+	"IMPORT_APPEND": ["Hinzufügen", "Add"],
+	"IMPORT_DONE": ["{n} Texte wurden importiert.", "{n} texts have been imported."],
+	"IMPORT_LOCKED": ["{n} Texte wurden importiert. Sie sind mit der PIN aus der Datei geschützt.",
+		"{n} texts have been imported. They are protected by the PIN from the file."],
+
+	"RESET": ["Von vorn beginnen", "Start over"],
+	"RESET_HINT": ["Hängt alle Kugeln wieder an den Baum und leert das Logbuch. Die Texte bleiben erhalten.",
+		"Puts all ornaments back on the tree and empties the logbook. The texts are kept."],
+	"RESET_ASK": ["Wirklich alle Kugeln zurückhängen und das Logbuch leeren?",
+		"Really put all ornaments back and empty the logbook?"],
+
+	"BLOCKED_TITLE": ["Bitte aktualisieren", "Please update"],
+	"BLOCKED": ["Der Spielstand stammt aus einer neueren Version des Spiels oder ließ sich nicht sichern. Damit nichts verloren geht, bleibt er unverändert. Bitte aktualisiere das Spiel.",
+		"The saved game comes from a newer version of the game or could not be backed up. It is left untouched so that nothing gets lost. Please update the game."],
+	"QUIT": ["Beenden", "Quit"],
+	"SAVE_FAILED": ["Der Spielstand konnte nicht gespeichert werden. Ist der Datenträger voll oder schreibgeschützt?",
+		"The game could not be saved. Is the disk full or read-only?"],
+}
+
+
+func _enter_tree() -> void:
+	for i in LANGUAGES.size():
+		var translation := Translation.new()
+		translation.locale = LANGUAGES[i]
+		for key: String in TEXTS:
+			translation.add_message(key, TEXTS[key][i])
+		TranslationServer.add_translation(translation)
+
+
+## "" follows the system; anything that is not German gets English.
+func apply(language: String) -> void:
+	var wanted := language if LANGUAGES.has(language) else OS.get_locale_language()
+	TranslationServer.set_locale(wanted if LANGUAGES.has(wanted) else "en")
+
+
+## "2026-12-01T08:15:00" -> "1. Dezember 2026, 08:15 Uhr"
+func date(iso: String) -> String:
+	if iso.length() < 16:
+		return iso
+	var months := tr("MONTHS").split(",")
+	return tr("DATE").format({
+		"day": iso.substr(8, 2).to_int(),
+		"month": months[clampi(iso.substr(5, 2).to_int(), 1, 12) - 1],
+		"year": iso.left(4),
+		"time": iso.substr(11, 5),
+	})

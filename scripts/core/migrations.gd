@@ -1,0 +1,53 @@
+class_name Migrations
+extends RefCounted
+## Brings files written by older versions of the game up to date.
+##
+## The version of the game (project.godot, SemVer) is also the version of its file
+## formats: they are its "public API". A change that needs a migration is a new MAJOR
+## version. See docs/VERSIONING.md before touching what is stored.
+
+const SAVE := "save"
+const TEXTS := "texts"
+
+enum Result { OK, NEWER, INVALID }
+
+## Major version -> function that lifts a file from the major version before it.
+## It gets the whole file as Dictionary (as parsed from JSON) and its kind, SAVE or
+## TEXTS, and changes it in place. Never edit a released step; add a new one.
+static var steps: Dictionary = {
+	# 2: _to_2,
+}
+
+
+static func current_version() -> String:
+	return ProjectSettings.get_setting("application/config/version")
+
+
+## Changes data to the format of version target. Files of the same major version are
+## compatible in both directions, those of a newer one cannot be understood.
+static func migrate(data: Variant, kind: String, target := current_version()) -> Result:
+	if not data is Dictionary or not data.get("version") is String or data.get("kind") != kind:
+		return Result.INVALID
+	var from := major(data.version)
+	var to := major(target)
+	if from < 0:
+		return Result.INVALID
+	if from > to:
+		return Result.NEWER
+	for step in range(from + 1, to + 1):
+		if not steps.has(step):
+			push_error("No migration to version %d" % step)
+			return Result.INVALID
+		steps[step].call(data, kind)
+	data.version = target
+	return Result.OK
+
+
+## Major part of a version, or -1 if it is not valid SemVer 2.0.0.
+static func major(version: String) -> int:
+	var semver := RegEx.create_from_string(
+		"^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)" +
+		"(?:-(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?" +
+		"(?:\\+[0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*)?$")
+	var found := semver.search(version)
+	return found.get_string(1).to_int() if found else -1

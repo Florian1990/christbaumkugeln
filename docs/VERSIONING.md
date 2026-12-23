@@ -1,0 +1,62 @@
+# Versionen und Datenmigration
+
+Das Spiel folgt [SemVer 2.0.0](https://semver.org/lang/de/). SemVer verlangt, eine „öffentliche
+API" zu benennen, an der sich die Versionsnummer misst. Für dieses Spiel sind das seine
+**Dateiformate**:
+
+- der Spielstand `christbaum.json` (`"kind": "save"`)
+- exportierte Textsammlungen (`"kind": "texts"`)
+
+| Erhöhen | wenn | Beispiel |
+| --- | --- | --- |
+| **MAJOR** | alte Dateien eine Migration brauchen oder ältere Versionen neue Dateien falsch verstünden | Feld umbenannt, Bedeutung geändert, neue Pflichtangabe |
+| **MINOR** | neue Funktionen, Dateien bleiben in beide Richtungen verträglich | neues Feld mit sinnvollem Standardwert |
+| **PATCH** | nur Fehlerbehebungen | |
+
+Beim Erhöhen werden die Stellen rechts davon auf 0 gesetzt. Eine veröffentlichte Version wird nie
+nachträglich geändert. Die Versionsnummer steht nur an einer Stelle: `config/version` in
+`project.godot`.
+
+Achtung bei neuen Feldern: Eine ältere Version derselben MAJOR-Reihe liest die Datei zwar, verliert
+unbekannte Felder aber beim Speichern. Wäre das schlimm, ist es eine MAJOR-Änderung.
+
+## Was das Spiel beim Laden tut
+
+Jede Datei enthält die Version, die sie geschrieben hat.
+
+| Datei stammt aus | Verhalten |
+| --- | --- |
+| gleicher Version | laden |
+| anderer Version, gleiches MAJOR | Original als `christbaum.v<Version>.json` sichern, laden |
+| älterem MAJOR | Original sichern, alle Schritte nacheinander anwenden, laden |
+| neuerem MAJOR | nichts laden, nichts überschreiben, um ein Update bitten |
+| unlesbar | als `.damaged` aufheben, Sicherung `.bak` laden |
+
+Importierte Textsammlungen durchlaufen dieselben Migrationsschritte.
+
+## Eine Migration hinzufügen
+
+Beispiel: Version 2.0.0 benennt `returns` in `reusable` um.
+
+1. In `scripts/core/migrations.gd` den Schritt eintragen. Er bekommt die ganze Datei und ihre Art:
+
+   ```gdscript
+   static var steps: Dictionary = {
+   	2: _to_2,
+   }
+
+   static func _to_2(data: Dictionary, kind: String) -> void:
+   	for text: Dictionary in (data.calendar.entries if kind == SAVE else data.texts):
+   		text.reusable = text.get("returns", false)
+   		text.erase("returns")
+   ```
+
+2. `config/version` auf `2.0.0` setzen und den übrigen Code anpassen.
+3. `godot --headless --path . -s res://tests/make_fixture.gd` erzeugt Beispieldateien der neuen
+   Version in `tests/fixtures/2.0.0`. Die Dateien älterer Versionen bleiben unverändert.
+4. `tools/build.sh` ausführen. Die Tests laden die Beispieldateien aller Versionen und schlagen
+   fehl, wenn ein Migrationsschritt oder die Beispieldateien einer MAJOR-Version fehlen.
+5. Die Änderung in `CHANGELOG.md` festhalten.
+
+Veröffentlichte Schritte werden nicht mehr geändert: Wer von 1 auf 3 aktualisiert, durchläuft erst
+Schritt 2, dann Schritt 3.

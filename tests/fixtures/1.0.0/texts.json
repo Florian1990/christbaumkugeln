@@ -1,0 +1,34 @@
+{
+  "game": "christbaumkugeln",
+  "kind": "texts",
+  "version": "1.0.0",
+  "mode": "dependencies",
+  "texts": [
+    {
+      "text": "Eins\nmit zweiter Zeile",
+      "returns": false,
+      "requires": [
+        4
+      ]
+    },
+    {
+      "text": "Zwei „Grüße“",
+      "returns": true,
+      "requires": []
+    },
+    {
+      "text": "Vier 🎄",
+      "returns": false,
+      "requires": []
+    },
+    {
+      "text": "Drei",
+      "returns": false,
+      "requires": []
+    }
+  ],
+  "pin": {
+    "salt": "70879150d87bcb959a91cb5bc95f6e25",
+    "hash": "a37ef465bf3c3e550f8b879a460260f962ad891b970a2740c5efe39c28f5591b"
+  }
+}
