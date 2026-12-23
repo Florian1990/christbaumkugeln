@@ -127,6 +127,13 @@ func _fill_rules() -> void:
 			_fill_rules(), "QuietButton"))
 	_rules.add_child(_section("PIN", "PIN_HINT", pin_buttons))
 
+	var obfuscate := CheckBox.new()
+	obfuscate.text = "OBFUSCATE_OPTION"
+	obfuscate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	obfuscate.button_pressed = Store.settings.obfuscate
+	obfuscate.toggled.connect(Store.set_obfuscate)
+	_rules.add_child(_section("OBFUSCATE", "OBFUSCATE_HINT", obfuscate))
+
 	var export_button := UI.button("EXPORT", _export, "GreenButton")
 	export_button.disabled = Store.model.entries.is_empty()
 	_rules.add_child(_section("FILES", "FILES_HINT",

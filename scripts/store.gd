@@ -9,7 +9,7 @@ var model := CalendarModel.new()
 ## {} or {salt, hash}
 var pin := {}
 ## language "" = follow the system.
-var settings := {"language": "", "music": 0.5, "sound": 0.8}
+var settings := {"language": "", "music": 0.5, "sound": 0.8, "obfuscate": true}
 var path := PATH
 ## True if the save on disk belongs to a newer version (or could not be backed up).
 ## Then nothing is ever written, so that it survives until the game is updated.
@@ -57,7 +57,7 @@ func export_file(target: String) -> bool:
 	data.merge(model.export_texts())
 	if has_pin():
 		data.pin = pin
-	return _write(target, data)
+	return _write(target, _finish(data))
 
 
 ## Returns [Migrations.Result, data]; data is ready for import_data() if the result is OK.
@@ -86,13 +86,24 @@ static func _header(kind: String) -> Dictionary:
 	return {"game": "christbaumkugeln", "kind": kind, "version": Migrations.current_version()}
 
 
+func _finish(data: Dictionary) -> Dictionary:
+	return Obfuscation.seal(data) if settings.obfuscate else data
+
+
+func set_obfuscate(on: bool) -> void:
+	settings.obfuscate = on
+	# The second time replaces the .bak file, which would still be in the old style.
+	if save():
+		save()
+
+
 func save() -> bool:
 	if blocked:
 		return false
 	var data := _header(Migrations.SAVE)
 	data.merge({"calendar": model.to_dict(), "pin": pin, "settings": settings})
 	# Write to the side first, so that a crash never leaves a half-written save.
-	var ok := _write(path + ".tmp", data)
+	var ok := _write(path + ".tmp", _finish(data))
 	if ok:
 		if FileAccess.file_exists(path):
 			DirAccess.copy_absolute(path, path + ".bak")
@@ -143,6 +154,8 @@ func _apply(data: Dictionary) -> void:
 		for key: String in ["music", "sound"]:
 			if stored.get(key) is float:
 				settings[key] = clampf(stored[key], 0, 1)
+		if stored.get("obfuscate") is bool:
+			settings.obfuscate = stored.obfuscate
 
 
 static func _write(target: String, data: Dictionary) -> bool:

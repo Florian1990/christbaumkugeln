@@ -34,8 +34,10 @@ Texte schreiben, PIN festlegen, exportieren, Datei weitergeben. Beim Import wird
 übernommen und die Verwaltung sofort gesperrt. Ein Beispiel liegt in
 `examples/christbaum-texte.json`.
 
-Die PIN schützt vor Neugier, nicht vor Technikkundigen: Die Texte stehen lesbar in der Datei.
-PIN vergessen? Im Spielstand den Eintrag `"pin"` auf `{}` setzen.
+Texte, Abhängigkeiten und PIN werden in Spielstand und Exportdateien verschlüsselt gespeichert. Das
+lässt sich unter „Regeln und Dateien" abschalten. Verschlüsselung und PIN schützen vor Neugier,
+nicht vor Technikkundigen: Der Schlüssel steckt im Spiel, und die PIN lässt sich entfernen.
+PIN vergessen? Spiel beenden und im Spielstand den Wert von `"pin"` durch `{}` ersetzen.
 
 ### Wo liegt der Spielstand?
 
@@ -43,7 +45,7 @@ PIN vergessen? Im Spielstand den Eintrag `"pin"` auf `{}` setzen.
 - Windows: `%APPDATA%\Christbaumkugeln\christbaum.json`
 
 Daneben liegen `.bak` (der vorige Stand) und nach einem Update `christbaum.v<Version>.json`
-(der Stand vor dem Update).
+(der Stand vor dem Update, unverändert; aus Version 1 also mit lesbaren Texten).
 
 ## Entwickeln
 

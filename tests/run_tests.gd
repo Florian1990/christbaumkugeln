@@ -229,7 +229,7 @@ func test_files_of_all_versions() -> void:
 		check(model.logbook.size() == 2 and model.logbook[1].text == "Zwei „Grüße“", version + ": logbook")
 		check(model.entries[1].returns and model.was_drawn(2) and model.tree.size() == 3, version + ": tree")
 		check(store.check_pin("4711") and not store.check_pin("1"), version + ": PIN")
-		check(store.settings == {"language": "de", "music": 0.25, "sound": 0.75}, version + ": settings")
+		check(store.settings == {"language": "de", "music": 0.25, "sound": 0.75, "obfuscate": true}, version + ": settings")
 
 		var read: Array = store.read_export(FIXTURES + version + "/texts.json")
 		check(read[0] == Migrations.Result.OK, version + ": texts load")
@@ -240,6 +240,48 @@ func test_files_of_all_versions() -> void:
 	for number in range(1, Migrations.major(Migrations.current_version()) + 1):
 		check(covered.has(number), "example files for version %d in %s" % [number, FIXTURES])
 		check(number == 1 or Migrations.steps.has(number), "migration to version %d" % number)
+
+
+func test_obfuscation() -> void:
+	var store: Node = StoreScript.new()
+	store.path = "user://test_sealed.json"
+	var file := "user://test_sealed_export.json"
+	_clean(store.path)
+	store.model.add_entry("Geheim „Grüße“ 🎄\nZeile 2")
+	store.model.add_entry("Geheim 2", false, [1])
+	store.model.add_entry('{"sealed": "Geheim, sieht nur so aus"}')
+	store.set_pin("0815")
+	store.model.draw(0, DAY)
+	var before: Dictionary = store.model.to_dict().duplicate(true)
+	check(store.settings.obfuscate, "on by default")
+	for sealed: bool in [true, false, true]:
+		store.set_obfuscate(sealed)
+		check(store.export_file(file), "exported")
+		check(store.model.to_dict() == before, "saving leaves the game alone")
+		for path: String in [store.path, store.path + ".bak", file]:
+			var content := FileAccess.get_file_as_string(path)
+			check(content.contains("Geheim") != sealed, "%s sealed: %s" % [path, sealed])
+			var raw: Dictionary = JSON.parse_string(content)
+			var second: Dictionary = raw.texts[1] if raw.kind == "texts" else raw.calendar.entries[1]
+			check((second.requires is Dictionary) == sealed, "prerequisites sealed: %s" % sealed)
+			check(raw.pin.has("hash") != sealed and raw.pin.has("sealed") == sealed, "PIN sealed: %s" % sealed)
+			check(raw.version == Migrations.current_version(), "version stays readable")
+		var again: Node = StoreScript.new()
+		again.path = store.path
+		again.load_all()
+		check(again.model.to_dict() == before and again.settings.obfuscate == sealed, "loads again")
+		check(again.check_pin("0815") and not again.check_pin("1"), "PIN still works")
+		check(again.read_export(file)[0] == Migrations.Result.OK, "export readable")
+		again.free()
+
+	check(Obfuscation.seal({"text": "a"}) != Obfuscation.seal({"text": "a"}), "equal texts look different")
+	var good: String = Obfuscation.seal({"text": "abc"}).text.sealed
+	for bad: Variant in ["", "?", "AAAA", 5, null, good.left(-4), ("B" if good[0] == "A" else "A") + good.substr(1),
+			good.left(40) + ("B" if good[40] == "A" else "A") + good.substr(41)]:
+		check(not Obfuscation.unseal([{"text": {"sealed": bad}}]), "damage noticed: %s" % [bad])
+	DirAccess.remove_absolute(file)
+	_clean(store.path)
+	store.free()
 
 
 func test_semver() -> void:

@@ -15,8 +15,14 @@ enum Result { OK, NEWER, INVALID }
 ## It gets the whole file as Dictionary (as parsed from JSON) and its kind, SAVE or
 ## TEXTS, and changes it in place. Never edit a released step; add a new one.
 static var steps: Dictionary = {
-	# 2: _to_2,
+	2: _to_2,
 }
+
+
+## Texts, prerequisites and the PIN may be sealed (see Obfuscation), and are by default.
+static func _to_2(data: Dictionary, kind: String) -> void:
+	if kind == SAVE and data.get("settings") is Dictionary:
+		data.settings.obfuscate = true
 
 
 static func current_version() -> String:
@@ -34,6 +40,9 @@ static func migrate(data: Variant, kind: String, target := current_version()) ->
 		return Result.INVALID
 	if from > to:
 		return Result.NEWER
+	# Only now: a newer version may seal its values differently.
+	if not Obfuscation.unseal(data):
+		return Result.INVALID
 	for step in range(from + 1, to + 1):
 		if not steps.has(step):
 			push_error("No migration to version %d" % step)

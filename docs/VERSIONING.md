@@ -34,26 +34,34 @@ Jede Datei enthält die Version, die sie geschrieben hat.
 
 Importierte Textsammlungen durchlaufen dieselben Migrationsschritte.
 
+## Verschlüsselte Werte
+
+Seit 2.0.0 können Texte, Abhängigkeiten und die PIN als `{"sealed": "…"}` gespeichert sein
+(`scripts/core/obfuscation.gd`). Sie werden nach der Versionsprüfung und vor den Migrationsschritten
+geöffnet; ein Schritt sieht also immer Klartext. Ein anderer Schlüssel, ein anderes Verfahren oder
+weitere verschlüsselte Felder sind eine MAJOR-Änderung.
+
 ## Eine Migration hinzufügen
 
-Beispiel: Version 2.0.0 benennt `returns` in `reusable` um.
+Beispiel: Version 3.0.0 benennt `returns` in `reusable` um.
 
 1. In `scripts/core/migrations.gd` den Schritt eintragen. Er bekommt die ganze Datei und ihre Art:
 
    ```gdscript
    static var steps: Dictionary = {
    	2: _to_2,
+   	3: _to_3,
    }
 
-   static func _to_2(data: Dictionary, kind: String) -> void:
+   static func _to_3(data: Dictionary, kind: String) -> void:
    	for text: Dictionary in (data.calendar.entries if kind == SAVE else data.texts):
    		text.reusable = text.get("returns", false)
    		text.erase("returns")
    ```
 
-2. `config/version` auf `2.0.0` setzen und den übrigen Code anpassen.
+2. `config/version` auf `3.0.0` setzen und den übrigen Code anpassen.
 3. `godot --headless --path . -s res://tests/make_fixture.gd` erzeugt Beispieldateien der neuen
-   Version in `tests/fixtures/2.0.0`. Die Dateien älterer Versionen bleiben unverändert.
+   Version in `tests/fixtures/3.0.0`. Die Dateien älterer Versionen bleiben unverändert.
 4. `tools/build.sh` ausführen. Die Tests laden die Beispieldateien aller Versionen und schlagen
    fehl, wenn ein Migrationsschritt oder die Beispieldateien einer MAJOR-Version fehlen.
 5. Die Änderung in `CHANGELOG.md` festhalten.

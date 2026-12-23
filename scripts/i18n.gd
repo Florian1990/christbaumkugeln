@@ -82,6 +82,11 @@ const TEXTS := {
 	"PIN_FORMAT": ["Bitte 4 bis 8 Ziffern eingeben.", "Please enter 4 to 8 digits."],
 	"PIN_MISMATCH": ["Die beiden Eingaben sind verschieden.", "The two entries differ."],
 
+	"OBFUSCATE": ["Dateien vor Neugier schützen", "Protect files from curiosity"],
+	"OBFUSCATE_OPTION": ["Texte, Abhängigkeiten und PIN verschlüsselt speichern", "Store texts, dependencies and PIN encrypted"],
+	"OBFUSCATE_HINT": ["Gilt für den Spielstand und für exportierte Dateien. Schützt vor zufälligem Mitlesen, nicht vor Technikkundigen.",
+		"Applies to the saved game and to exported files. Protects from accidental reading, not from experts."],
+
 	"FILES": ["Texte weitergeben", "Pass on texts"],
 	"FILES_HINT": ["Exportiere die Texte in eine Datei und importiere sie auf einem anderen Gerät. Eine festgelegte PIN wird mitgegeben.",
 		"Export the texts to a file and import it on another device. A PIN, if set, goes along."],

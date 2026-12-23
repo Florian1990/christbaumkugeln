@@ -14,7 +14,7 @@ func _ready() -> void:
 	Store.path = "user://tour.json"
 	Store.model = CalendarModel.new()
 	Store.pin = {}
-	Store.settings = {"language": "de", "music": 0.0, "sound": 0.5}
+	Store.settings = {"language": "de", "music": 0.0, "sound": 0.5, "obfuscate": true}
 	main = Main.instantiate()
 	add_child(main)
 	await get_tree().process_frame
@@ -153,6 +153,11 @@ func run() -> void:
 	await press("ORDER_DEPENDENCIES")
 	check(model.mode == CalendarModel.DEPENDENCIES, "mode chosen")
 	await shot("10_rules")
+	await press("OBFUSCATE_OPTION")
+	check(not Store.settings.obfuscate and FileAccess.get_file_as_string(Store.path).contains("Hallo Welt"), "plain save")
+	await shot("10b_obfuscate")
+	await press("OBFUSCATE_OPTION")
+	check(Store.settings.obfuscate and not FileAccess.get_file_as_string(Store.path).contains("Hallo Welt"), "sealed save")
 	await press("PIN_SET")
 	await write("4711")
 	await key(KEY_TAB)
