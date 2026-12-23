@@ -2,6 +2,12 @@
 
 Versionen nach [SemVer](docs/VERSIONING.md).
 
+## 3.1.0
+
+- Windows: Installation als MSI, ohne Adminrechte und mit Eintrag im Startmenü.
+- Windows: Das Spiel findet und installiert neue Versionen selbst, sobald in den Einstellungen ein
+  GitHub-Token hinterlegt ist.
+
 ## 3.0.0
 
 - PIN oder Passwort (auch Buchstaben und Sonderzeichen, bis 64 Zeichen) werden nur noch als

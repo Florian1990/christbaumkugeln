@@ -67,6 +67,19 @@ func _ready() -> void:
 		var message := Message.new(reason + "_TITLE", reason, [["QUIT", "", Callable()]])
 		message.closed.connect(get_tree().quit)
 		open(message)
+	_look_for_update()
+
+
+func _look_for_update() -> void:
+	if not await Updater.check_daily():
+		return
+	# Do not interrupt anything.
+	while _busy or overlays.get_child_count() > 0:
+		await get_tree().create_timer(1).timeout
+	if Updater.status == Updater.Status.AVAILABLE:
+		open(UpdateDialog.new())
+	elif Updater.status == Updater.Status.BAD_TOKEN:
+		open(Message.new("UPDATES", "UPDATE_BAD_TOKEN"))
 
 
 ## The window should fit on small laptop screens as well.

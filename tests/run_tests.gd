@@ -400,6 +400,14 @@ func test_semver() -> void:
 		check(Migrations.major(bad) == -1, "invalid: " + bad)
 
 
+func test_which_version_is_an_update() -> void:
+	for pair: Array in [["1.0.1", "1.0.0"], ["1.10.0", "1.9.9"], ["2.0.0", "1.99.99"], ["1.0.0", "1.0.0-rc.1"]]:
+		check(SemVer.is_update(pair[0], pair[1]), "%s after %s" % pair)
+		check(not SemVer.is_update(pair[1], pair[0]), "%s not after %s" % [pair[1], pair[0]])
+	for other: String in ["1.0.0", "1.0.0+build", "1.1.0-beta", "nonsense", ""]:
+		check(not SemVer.is_update(other, "1.0.0"), "no update: " + other)
+
+
 func test_migration_steps() -> void:
 	var real := Migrations.steps
 	Migrations.steps = {

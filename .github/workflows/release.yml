@@ -1,0 +1,54 @@
+# Pushing a tag like v3.1.0 tests and builds the game and publishes it as GitHub release.
+# Installed games find it there (scripts/updater.gd). See docs/RELEASE.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  GODOT: 4.7.2
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag and project must name the same version
+        run: |
+          version=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)
+          test "$GITHUB_REF_NAME" = "v$version" || { echo "::error::Tag $GITHUB_REF_NAME, but project.godot says $version"; exit 1; }
+          grep -q "^## $version$" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section $version"; exit 1; }
+          echo "version=$version" >> "$GITHUB_ENV"
+
+      - name: Install tools
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/$GODOT-stable
+          curl -fsSL --retry 3 -o godot.zip "$base/Godot_v$GODOT-stable_linux.x86_64.zip"
+          curl -fsSL --retry 3 -o templates.zip "$base/Godot_v$GODOT-stable_export_templates.tpz"
+          unzip -q godot.zip
+          sudo install -m755 "Godot_v$GODOT-stable_linux.x86_64" /usr/local/bin/godot
+          mkdir -p ~/.local/share/godot/export_templates/$GODOT.stable
+          unzip -qjo templates.zip 'templates/linux_*.x86_64' 'templates/windows_*x86_64*' templates/version.txt \
+            -d ~/.local/share/godot/export_templates/$GODOT.stable
+          rm -f godot.zip templates.zip Godot_v*
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends wixl
+
+      - name: Test and build
+        run: tools/build.sh
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v head="## $version" '$0 == head {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > notes.md
+          # First as draft: a release becomes visible only once all files are there.
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Christbaumkugeln $version" --notes-file notes.md \
+            "dist/christbaumkugeln-$version.msi" "dist/christbaumkugeln-$version-windows.zip" "dist/christbaumkugeln-$version-linux.zip"
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest

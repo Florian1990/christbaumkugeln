@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Installer for one user, without administrator rights. Built by tools/build.sh with wixl.
+     UpgradeCode must never change: Windows recognises older versions by it. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Christbaumkugeln" Language="1031" Codepage="1252" Version="$(var.Version)"
+           Manufacturer="Christbaumkugeln" UpgradeCode="7D0B2A8E-5B0C-4C39-9B53-2E6B0E0F2412">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" />
+    <MajorUpgrade DowngradeErrorMessage="Eine neuere Version ist bereits installiert." />
+    <MediaTemplate EmbedCab="yes" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="Programs" Name="Programs">
+          <Directory Id="INSTALLDIR" Name="Christbaumkugeln">
+            <Component Id="Game" Guid="0C6B1D53-61C2-4B1B-8F0B-3D5F0C1B2401">
+              <File Id="GameExe" Name="Christbaumkugeln.exe" Source="$(var.Source)/Christbaumkugeln.exe" />
+              <File Id="Argon2Dll" Name="argon2_godot.windows.x86_64.dll" Source="$(var.Source)/argon2_godot.windows.x86_64.dll" />
+              <File Id="LicenseArgon2" Name="LICENSE-argon2.txt" Source="$(var.Source)/LICENSE-argon2.txt" />
+              <File Id="LicenseBerkshire" Name="LICENSE-BerkshireSwash.txt" Source="$(var.Source)/LICENSE-BerkshireSwash.txt" />
+              <File Id="LicenseLora" Name="LICENSE-Lora.txt" Source="$(var.Source)/LICENSE-Lora.txt" />
+              <RegistryValue Root="HKCU" Key="Software\Christbaumkugeln" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+              <RemoveFolder Id="RemoveInstallDir" On="uninstall" />
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Component Id="StartMenu" Guid="0C6B1D53-61C2-4B1B-8F0B-3D5F0C1B2402">
+          <Shortcut Id="StartMenuShortcut" Name="Christbaumkugeln" Target="[INSTALLDIR]Christbaumkugeln.exe" WorkingDirectory="INSTALLDIR" />
+          <RegistryValue Root="HKCU" Key="Software\Christbaumkugeln" Name="shortcut" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </Directory>
+
+    <Feature Id="Main" Level="1">
+      <ComponentRef Id="Game" />
+      <ComponentRef Id="StartMenu" />
+    </Feature>
+
+    <!-- UILevel 3 is msiexec /passive: that is how the game updates itself. -->
+    <CustomAction Id="Relaunch" FileKey="GameExe" ExeCommand="" Return="asyncNoWait" />
+    <InstallExecuteSequence>
+      <Custom Action="Relaunch" After="InstallFinalize">UILevel = 3 AND NOT REMOVE</Custom>
+    </InstallExecuteSequence>
+  </Product>
+</Wix>

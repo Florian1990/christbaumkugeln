@@ -17,6 +17,8 @@ func _init() -> void:
 	body.add_child(languages)
 	body.add_child(_volume("MUSIC", "music"))
 	body.add_child(_volume("SOUND", "sound"))
+	if Updater.supported():
+		body.add_child(UpdateSettings.new())
 	body.add_child(UI.label("Version " + Migrations.current_version(), true))
 	closed.connect(Store.save)
 

@@ -5,12 +5,23 @@ hinterlegten Text eine Kugel. Wer eine abnimmt, bekommt den Text zu lesen.
 
 Läuft unter Linux und Windows, gebaut mit [Godot](https://godotengine.org) 4.7.2.
 
+## Installieren
+
+- **Windows**: `christbaumkugeln-<Version>.msi` öffnen. Adminrechte sind nicht nötig, das Spiel steht
+  danach im Startmenü. Die Datei ist nicht signiert, Windows warnt deshalb eventuell: *Weitere
+  Informationen → Trotzdem ausführen*. Beim Deinstallieren bleibt der Spielstand erhalten.
+- **Linux** (oder Windows ohne Installation): ZIP entpacken und das Programm starten.
+
+**Updates** (nur Windows): In den Einstellungen einen GitHub-Token einfügen. Das Spiel sucht dann
+einmal am Tag nach einer neuen Version und installiert sie auf Wunsch. Ohne Token stellt es keine
+Verbindung her. Tokens erstellen: [docs/RELEASE.md](docs/RELEASE.md).
+
 ## Spielen
 
 - **Kugel antippen** nimmt sie ab. War heute schon eine dran, fragt das Spiel freundlich nach.
 - **Logbuch** (oben links): alle bisherigen Kugeln mit Datum und Text.
 - **Verwaltung** (Stift): Texte schreiben, ordnen, exportieren und importieren.
-- **Einstellungen** (Regler): Sprache, Musik, Klänge.
+- **Einstellungen** (Regler): Sprache, Musik, Klänge, unter Windows auch Updates.
 - `F11` schaltet das Vollbild um, `Esc` schließt das oberste Fenster.
 
 Auf dem Baum haben 26 Kugeln Platz. Gibt es mehr Texte, rückt nach jedem Abnehmen an derselben
@@ -67,7 +78,8 @@ Daneben liegen `.bak` (der vorige Stand) und nach einem Update `christbaum.v<Ver
 ```sh
 godot --path . --import       # einmal nach dem Klonen
 godot --path .                # starten
-tools/build.sh                # testen, dann beide Builds nach dist/ (unter Linux)
+tools/build.sh                # testen, dann ZIPs und MSI nach dist/ (unter Linux, braucht wixl)
+tools/test_updater.sh         # testet die Updates gegen ein nachgestelltes GitHub
 tools/ui_tour.sh              # spielt mit Mausklicks durch, Screenshots nach dist/shots
 tools/smoke_windows.sh        # startet den Windows-Build unter Wine (als root)
 ```
@@ -78,10 +90,13 @@ tools/smoke_windows.sh        # startet den Windows-Build unter Wine (als root)
 | `scripts/core` | Spielregeln und Datenmigration, ohne Oberfläche |
 | `scripts/ui` | Fenster und Aussehen |
 | `scripts/store.gd` | Speichern, Laden, PIN, Import und Export |
+| `scripts/updater.gd` | Updates suchen, laden und installieren |
+| `installer` | Beschreibung der MSI |
 | `scripts/room.gd` | Zimmer, Lichter und Plätze der Kugeln |
 | `tools` | Builds sowie die Skripte, die Klänge und Hilfsgrafiken erzeugen |
 
-Vor Änderungen am Datenformat bitte [docs/VERSIONING.md](docs/VERSIONING.md) lesen.
+Vor Änderungen am Datenformat bitte [docs/VERSIONING.md](docs/VERSIONING.md) lesen, zum Veröffentlichen
+[docs/RELEASE.md](docs/RELEASE.md).
 
 ### Android
 

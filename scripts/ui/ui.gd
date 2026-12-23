@@ -73,6 +73,10 @@ static func make_theme() -> Theme:
 	for grabber: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
 		theme.set_icon(grabber, "HSlider", _tick(RED, true, true, 40))
 
+	theme.set_stylebox("background", "ProgressBar", box(PAPER_DARK, 10, Color(GOLD, 0.5), 1, 4))
+	theme.set_stylebox("fill", "ProgressBar", box(GREEN, 10, GREEN, 0, 4))
+	theme.set_color("font_color", "ProgressBar", INK)
+
 	for type: String in ["VScrollBar"]:
 		theme.set_stylebox("scroll", type, _padding(box(Color(GOLD, 0.15), 6, GOLD, 0, 0), 5))
 		for state: String in ["grabber", "grabber_highlight", "grabber_pressed"]:

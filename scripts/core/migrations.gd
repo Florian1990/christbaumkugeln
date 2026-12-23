@@ -64,9 +64,5 @@ static func migrate(data: Variant, kind: String, target := current_version()) ->
 
 ## Major part of a version, or -1 if it is not valid SemVer 2.0.0.
 static func major(version: String) -> int:
-	var semver := RegEx.create_from_string(
-		"^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)" +
-		"(?:-(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?" +
-		"(?:\\+[0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*)?$")
-	var found := semver.search(version)
-	return found.get_string(1).to_int() if found else -1
+	var parts := SemVer.parse(version)
+	return parts[0] if parts else -1

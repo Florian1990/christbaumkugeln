@@ -1,6 +1,8 @@
 #!/bin/bash
-# Tests the game and builds dist/christbaumkugeln-<version>-{linux,windows}.zip.
-# Works on Linux; needs godot 4.7.2 in the PATH and its export templates.
+# Tests the game and builds in dist: christbaumkugeln-<version>-{linux,windows}.zip and
+# the Windows installer christbaumkugeln-<version>.msi (for one user, not signed).
+# Works on Linux; needs godot 4.7.2 in the PATH and its export templates, python3 and
+# wixl (apt-get install wixl).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p dist && touch dist/.gdignore  # keeps Godot from importing build results
@@ -8,6 +10,7 @@ version=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)
 # Godot 4.7.2 was once seen to abort on exit after a complete first import; then try again.
 godot --headless --path . --import || godot --headless --path . --import
 godot --headless --path . -s res://tests/run_tests.gd
+tools/test_updater.sh
 rm -rf dist/linux dist/windows
 mkdir -p dist/linux dist/windows
 godot --headless --path . --export-release Linux dist/linux/christbaumkugeln.x86_64
@@ -20,4 +23,6 @@ for platform in linux windows; do
   rm -f "$zip"
   (cd "dist/$platform" && zip -q9r "$zip" .)
 done
-ls -lh dist/*.zip
+rm -f "dist/christbaumkugeln-$version.msi"
+wixl -a x64 -D "Version=$version" -D Source=dist/windows -o "dist/christbaumkugeln-$version.msi" installer/christbaumkugeln.wxs
+ls -lh dist/*"$version"*
