@@ -1,30 +1,43 @@
-# Pushing a tag like v3.1.0 tests and builds the game and publishes it as GitHub release.
-# Installed games find it there (scripts/updater.gd). See docs/RELEASE.md.
+# Started by hand (Actions > Release > Run workflow): tests and builds the version named in
+# project.godot, then publishes the Flatpak repository on GitHub Pages and a GitHub release
+# with the tag v<version>. See docs/RELEASE.md.
 name: Release
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency: release
 
 env:
   GODOT: 4.7.2
 
 jobs:
-  release:
+  build:
+    if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Tag and project must name the same version
+      - name: Check version and settings
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FLATPAK_GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
         run: |
+          fail() { echo "::error::$1"; exit 1; }
           version=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)
-          test "$GITHUB_REF_NAME" = "v$version" || { echo "::error::Tag $GITHUB_REF_NAME, but project.godot says $version"; exit 1; }
-          grep -q "^## $version$" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section $version"; exit 1; }
-          echo "version=$version" >> "$GITHUB_ENV"
+          grep -q "^## $version$" CHANGELOG.md || fail "CHANGELOG.md has no section $version"
+          test -n "$FLATPAK_GPG_KEY" || fail "The secret FLATPAK_GPG_KEY is missing, see docs/RELEASE.md"
+          if git ls-remote --exit-code origin "refs/tags/v$version" >/dev/null; then
+            fail "Version $version is released already, raise config/version in project.godot"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Install tools
         run: |
@@ -38,17 +51,67 @@ jobs:
             -d ~/.local/share/godot/export_templates/$GODOT.stable
           rm -f godot.zip templates.zip Godot_v*
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends wixl
+          sudo apt-get install -y -qq --no-install-recommends gcc-mingw-w64-x86-64 wixl msitools zip \
+            flatpak ostree appstream appstream-compose desktop-file-utils gnupg
 
       - name: Test and build
         run: tools/build.sh
 
+      - name: Pack the Flatpak
+        env:
+          FLATPAK_GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
+        run: tools/build_flatpak.sh
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/pages
+
+      - name: Collect files of the release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir release
+          (cd dist/winget && zip -qr "../../release/winget-$VERSION.zip" "$VERSION")
+          mv "dist/christbaumkugeln-$VERSION"* release/
+          awk -v head="## $VERSION" '$0 == head {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > notes.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: |
+            release
+            notes.md
+
+  pages:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  release:
+    needs: [build, pages]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
-          awk -v head="## $version" '$0 == head {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > notes.md
           # First as draft: a release becomes visible only once all files are there.
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Christbaumkugeln $version" --notes-file notes.md \
-            "dist/christbaumkugeln-$version.msi" "dist/christbaumkugeln-$version-windows.zip" "dist/christbaumkugeln-$version-linux.zip"
-          gh release edit "$GITHUB_REF_NAME" --draft=false --latest
+          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "Christbaumkugeln $VERSION" \
+            --notes-file notes.md release/*
+          gh release edit "v$VERSION" --draft=false --latest

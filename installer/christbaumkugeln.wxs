@@ -16,6 +16,8 @@
             <Component Id="Game" Guid="0C6B1D53-61C2-4B1B-8F0B-3D5F0C1B2401">
               <File Id="GameExe" Name="Christbaumkugeln.exe" Source="$(var.Source)/Christbaumkugeln.exe" />
               <File Id="Argon2Dll" Name="argon2_godot.windows.x86_64.dll" Source="$(var.Source)/argon2_godot.windows.x86_64.dll" />
+              <File Id="License" Name="LICENSE.txt" Source="$(var.Source)/LICENSE.txt" />
+              <File Id="LicenseGodot" Name="LICENSE-godot.txt" Source="$(var.Source)/LICENSE-godot.txt" />
               <File Id="LicenseArgon2" Name="LICENSE-argon2.txt" Source="$(var.Source)/LICENSE-argon2.txt" />
               <File Id="LicenseBerkshire" Name="LICENSE-BerkshireSwash.txt" Source="$(var.Source)/LICENSE-BerkshireSwash.txt" />
               <File Id="LicenseLora" Name="LICENSE-Lora.txt" Source="$(var.Source)/LICENSE-Lora.txt" />

@@ -3,3 +3,5 @@ dist/
 __pycache__/
 android/
 *.tmp
+addons/argon2/bin/
+addons/argon2/build/

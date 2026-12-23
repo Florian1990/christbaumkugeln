@@ -2,35 +2,55 @@
 
 1. `config/version` in `project.godot` erhöhen (Regeln: [VERSIONING.md](VERSIONING.md)) und in
    `CHANGELOG.md` einen Abschnitt `## <Version>` schreiben. Er wird zum Text der Veröffentlichung.
-2. Nach `main` übernehmen, dann den Tag setzen:
+2. Nach `main` übernehmen.
+3. Auf GitHub *Actions → Release → Run workflow* wählen.
+
+`.github/workflows/release.yml` testet und baut, legt die Flatpak-Paketquelle auf GitHub Pages und
+veröffentlicht MSI, ZIP-Dateien und winget-Manifeste als Release mit dem Tag `v<Version>`. Den Tag
+nicht selbst setzen: Gibt es ihn schon, bricht der Ablauf ab.
+
+Vorabversionen wie `4.0.0-beta.1` sind nicht vorgesehen: Eine MSI kennt nur drei Zahlen.
+
+## Einmalig einrichten
+
+1. **Repository öffentlich machen**: *Settings → General → Change visibility*. Vorher finden die Spiele
+   keine Updates.
+2. **GitHub Pages**: *Settings → Pages → Source: GitHub Actions*.
+3. **Schlüssel für die Flatpak-Paketquelle** erzeugen:
 
    ```sh
-   git tag v3.1.0 && git push origin v3.1.0
+   gpg --quick-generate-key "Christbaumkugeln Flatpak" default default never
+   gpg --armor --export-secret-keys "Christbaumkugeln Flatpak"
    ```
 
-3. `.github/workflows/release.yml` testet, baut und veröffentlicht MSI und ZIP-Dateien. Passen Tag,
-   `project.godot` und `CHANGELOG.md` nicht zusammen, bricht es ab.
+   Beim ersten Befehl das Passwort leer lassen, sonst kann der Ablauf den Schlüssel nicht benutzen. Die
+   Ausgabe des zweiten unter *Settings → Secrets and variables → Actions* als `FLATPAK_GPG_KEY`
+   speichern.
 
-Installierte Spiele mit Token bieten die Version beim nächsten Start an, höchstens einmal am Tag.
-Vorabversionen wie `4.0.0-beta.1` sind nicht vorgesehen: Eine MSI kennt nur drei Zahlen, und das
-Spiel bietet sie nicht als Update an.
+   Den Schlüssel zusätzlich sicher aufbewahren und nie ins Repository legen. Geht er verloren, bekommen
+   installierte Flatpaks keine Updates mehr und müssen neu installiert werden.
 
-Den `UpgradeCode` in `installer/christbaumkugeln.wxs` nie ändern, sonst installiert Windows die neue
-Version neben der alten.
+## Wie Updates ankommen
 
-## Token für die Spieler
+- **Flatpak**: GNOME Software oder `flatpak update` holen sie aus der Paketquelle auf GitHub Pages. Diese
+  enthält immer nur die neueste Version. Das Spiel selbst hat keinen Netzzugriff.
+- **Windows**: Das Spiel fragt die GitHub-API höchstens einmal am Tag (`scripts/updater.gd`) und startet
+  die geladene MSI nur, wenn ihre SHA-256-Prüfsumme mit der Angabe von GitHub übereinstimmt.
+- Den `UpgradeCode` in `installer/christbaumkugeln.wxs` und die Flatpak-Kennung
+  `io.github.florian1990.Christbaumkugeln` nie ändern, sonst gilt die neue Version als anderes Programm.
 
-Das Repository ist privat, deshalb braucht jeder Spieler einen Token. Auf GitHub unter
-*Settings → Developer settings → Personal access tokens → Fine-grained tokens*:
+Die Laufzeitumgebung in `flatpak/metadata` wird etwa zwei Jahre lang gepflegt und muss danach auf eine
+neuere Ausgabe umgestellt werden.
 
-- **Repository access**: *Only select repositories*, nur `christbumkugeln`
-- **Permissions**: *Contents: Read-only*, sonst nichts
-- **Expiration**: Danach meldet das Spiel, dass ein neuer Token nötig ist.
+## winget
 
-Am besten ein Token je Person, dann lässt er sich einzeln widerrufen. Wer ihn hat, kann das ganze
-Repository lesen, auch den Quellcode.
+winget kann keine Paketquelle nutzen, die nur aus Dateien auf GitHub Pages besteht. Das Spiel gehört
+deshalb in das öffentliche Verzeichnis [winget-pkgs](https://github.com/microsoft/winget-pkgs):
 
-Das Spiel verschlüsselt den Token mit DPAPI für das Windows-Konto und legt ihn in
-`%APPDATA%\Christbaumkugeln\updates.json` ab, nicht in Spielstand oder Exportdateien. Es schickt ihn nur
-an `api.github.com`. Die heruntergeladene MSI startet nur, wenn ihre SHA-256-Prüfsumme mit der
-Angabe von GitHub übereinstimmt.
+1. Im Release `winget-<Version>.zip` herunterladen und entpacken.
+2. Unter Windows prüfen: `winget validate <Ordner>`.
+3. Den Ordner als `manifests/f/Florian1990/Christbaumkugeln/<Version>` per Pull Request einreichen, oder
+   `wingetcreate submit <Ordner>` benutzen. Microsoft prüft jede Einreichung.
+
+Nach der Aufnahme genügt `winget install Florian1990.Christbaumkugeln`. Jede neue Version muss wieder
+eingereicht werden; unabhängig davon aktualisiert sich das Spiel weiterhin selbst.

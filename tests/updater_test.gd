@@ -10,8 +10,8 @@ func check(ok: bool, what: String) -> void:
 		printerr("  FAILED: ", what)
 
 
-func check_with(token: String) -> int:
-	Updater.set_token(token)
+func check_with(mode: String) -> int:
+	Updater.api = OS.get_environment("FAKE_GITHUB") + "/" + mode
 	await Updater.check()
 	return Updater.status
 
@@ -22,11 +22,9 @@ func download() -> bool:
 
 
 func _ready() -> void:
-	var server := OS.get_environment("FAKE_GITHUB")
 	Updater.path = "user://test_updates.json"
-	Updater.api = server
-	check(await check_with("wrong") == Updater.Status.BAD_TOKEN, "invalid token")
-	check(await check_with("blind") == Updater.Status.NO_ACCESS, "token without access")
+	check(await check_with("empty") == Updater.Status.CURRENT, "nothing released yet")
+	check(await check_with("limited") == Updater.Status.OFFLINE, "too many requests")
 	check(await check_with("good") == Updater.Status.AVAILABLE and Updater.release.version == "99.0.0", "update found")
 	check(await download(), "download")
 	check(FileAccess.get_file_as_string(Updater.installer_path()) == "installer", "right content")
@@ -34,23 +32,23 @@ func _ready() -> void:
 	check(await check_with("tampered") == Updater.Status.AVAILABLE, "update found")
 	check(not await download() and not FileAccess.file_exists(Updater.installer_path()), "wrong checksum refused, file deleted")
 
-	await check_with("good")
-	Updater.release.url = "https://example.com/file"
-	check(not await download(), "token is never sent to another address")
-
-	Updater.set_token("good")
-	check(await Updater.check_daily() and not await Updater.check_daily(), "once a day")
-	Updater.set_token("")
-	check(not await Updater.check_daily() and Updater.status == Updater.Status.NO_TOKEN, "no request without token")
 	Updater.api = "http://127.0.0.1:9"
-	check(await check_with("good") == Updater.Status.OFFLINE, "offline")
-	check(await Updater.check_daily() and await Updater.check_daily(), "offline: tries again")
-	check(not FileAccess.get_file_as_string(Updater.path).contains("good"), "token never in clear text on the disk")
+	await Updater.check()
+	check(Updater.status == Updater.Status.OFFLINE, "offline")
+	check(not Updater.supported() and not await Updater.check_daily(), "no request by itself except on Windows")
+
+	FileAccess.open(Updater.path, FileAccess.WRITE).store_string('{"checked_on": "2026-12-01", "token": "old"}')
+	Updater.load_settings()
+	check(Updater.automatic and not FileAccess.get_file_as_string(Updater.path).contains("token"), "token of 3.1.0 forgotten")
+	Updater.set_automatic(false)
+	Updater.automatic = true
+	Updater.load_settings()
+	check(not Updater.automatic, "choice is kept")
+	DirAccess.remove_absolute(Updater.path)
 
 	for bad: Variant in [null, [], {}, {"tag_name": "x", "assets": []}, {"tag_name": "v2.0.0", "assets": [1, {"name": "a.msi"}]},
-			{"tag_name": "v2.0.0", "assets": [{"name": "a.msi", "url": "u", "size": 1.0}]}]:
+			{"tag_name": "v2.0.0", "assets": [{"name": "a.msi", "browser_download_url": "u", "size": 1.0}]}]:
 		check(Updater.read_release(bad).is_empty(), "useless release: %s" % [bad])
-	DirAccess.remove_absolute(Updater.path)
 	Updater._remove_downloads()
 	print("Updater test finished, %d failed" % _failed)
 	get_tree().quit(1 if _failed else 0)

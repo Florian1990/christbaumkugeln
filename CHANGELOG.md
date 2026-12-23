@@ -2,6 +2,13 @@
 
 Versionen nach [SemVer](docs/VERSIONING.md).
 
+## 3.2.0
+
+- Linux: Installation und Updates als Flatpak, zum Beispiel über GNOME Software.
+- Windows: Updates brauchen keinen GitHub-Token mehr. Die tägliche Suche ist eingeschaltet und lässt
+  sich in den Einstellungen abschalten. Ein gespeicherter Token wird gelöscht.
+- Das Spiel steht unter der MIT-Lizenz, den Paketen liegen nun auch die Lizenztexte von Godot bei.
+
 ## 3.1.0
 
 - Windows: Installation als MSI, ohne Adminrechte und mit Eintrag im Startmenü.

@@ -1,11 +1,8 @@
 extends Node
-## Autoload: finds new versions in the (private) GitHub repository, downloads the installer
-## and starts it. Windows only; the player enters an access token in the settings.
-##
-## The token is kept outside the saved game, encrypted for the Windows account, and is
-## sent to the GitHub API only.
+## Autoload: finds new versions on GitHub, downloads the installer and starts it.
+## Windows only: elsewhere the package manager does this (Flatpak).
 
-enum Status { NO_TOKEN, UNKNOWN, CHECKING, CURRENT, AVAILABLE, BAD_TOKEN, NO_ACCESS, OFFLINE }
+enum Status { UNKNOWN, CHECKING, CURRENT, AVAILABLE, OFFLINE }
 
 signal status_changed
 signal progressed(part: float)
@@ -19,11 +16,12 @@ const FOLDER := "user://updates/"
 var status := Status.UNKNOWN
 ## {version, url, sha256, size} of the newest release, once status is AVAILABLE.
 var release := {}
+## Whether to look for a new version once a day.
+var automatic := true
 
 var api := API
 var path := PATH
 var _checked_on := ""
-var _token := ""
 var _download: HTTPRequest
 
 
@@ -36,43 +34,32 @@ func _ready() -> void:
 
 
 static func supported() -> bool:
-	return OS.has_feature("windows") and ClassDB.class_exists("UserSecret")
+	return OS.has_feature("windows")
 
 
-# --- Token ---------------------------------------------------------------
-
-func has_token() -> bool:
-	return not _token.is_empty()
-
-
-## "" removes the token and with it all requests to the network.
-func set_token(token: String) -> void:
-	_token = token.strip_edges()
-	_checked_on = ""
-	release = {}
+func set_automatic(value: bool) -> void:
+	automatic = value
 	_save_settings()
-	_set_status(Status.UNKNOWN if has_token() else Status.NO_TOKEN)
 
 
 func load_settings() -> void:
 	var data: Variant = null
 	if FileAccess.file_exists(path):
 		data = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if data is Dictionary:
-		if data.get("token") is String and supported():
-			_token = ClassDB.class_call_static("UserSecret", "unprotect", data.token)
-		if data.get("checked_on") is String:
-			_checked_on = data.checked_on
-	status = Status.UNKNOWN if has_token() else Status.NO_TOKEN
+	if not data is Dictionary:
+		return
+	automatic = data.get("automatic") != false
+	if data.get("checked_on") is String:
+		_checked_on = data.checked_on
+	if data.has("token"):
+		# Version 3.1.0 needed an access token. Nobody does any more, so forget it.
+		_save_settings()
 
 
 func _save_settings() -> void:
-	var data := {"checked_on": _checked_on}
-	if has_token() and supported():
-		data.token = ClassDB.class_call_static("UserSecret", "protect", _token)
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify(data, "  "))
+		file.store_string(JSON.stringify({"automatic": automatic, "checked_on": _checked_on}, "  "))
 
 
 # --- Looking for a new version -------------------------------------------
@@ -80,7 +67,7 @@ func _save_settings() -> void:
 ## At most once a day. Returns true if a check was made.
 func check_daily() -> bool:
 	var today := Store.now().left(10)
-	if not has_token() or _checked_on == today:
+	if not supported() or not automatic or _checked_on == today:
 		return false
 	await check()
 	if status != Status.OFFLINE:
@@ -90,23 +77,28 @@ func check_daily() -> bool:
 
 
 func check() -> void:
-	if not has_token() or status == Status.CHECKING:
+	if status == Status.CHECKING:
 		return
 	_set_status(Status.CHECKING)
-	var answer := await _ask(api + "/repos/%s/releases/latest" % REPOSITORY, "application/vnd.github+json")
-	release = {}
-	match answer.code:
-		200:
-			release = read_release(JSON.parse_string(answer.body.get_string_from_utf8()))
-			var newer := not release.is_empty() and SemVer.is_update(release.version, Migrations.current_version())
-			_set_status(Status.AVAILABLE if newer else Status.CURRENT)
-		401:
-			_set_status(Status.BAD_TOKEN)
-		403, 404:
-			# GitHub says "not found" for private repositories the token does not cover.
-			_set_status(Status.NO_ACCESS)
-		_:
-			_set_status(Status.OFFLINE)
+	var request := HTTPRequest.new()
+	request.timeout = 20
+	add_child(request)
+	var code := 0
+	var body := PackedByteArray()
+	if request.request(api + "/repos/%s/releases/latest" % REPOSITORY, ["Accept: application/vnd.github+json",
+			"X-GitHub-Api-Version: 2022-11-28", "User-Agent: Christbaumkugeln"]) == OK:
+		var result: Array = await request.request_completed
+		if result[0] == HTTPRequest.RESULT_SUCCESS:
+			code = result[1]
+			body = result[3]
+	request.queue_free()
+	release = read_release(JSON.parse_string(body.get_string_from_utf8())) if code == 200 else {}
+	if code != 200 and code != 404:  # 404: nothing released yet
+		_set_status(Status.OFFLINE)
+	elif not release.is_empty() and SemVer.is_update(release.version, Migrations.current_version()):
+		_set_status(Status.AVAILABLE)
+	else:
+		_set_status(Status.CURRENT)
 
 
 ## Picks what is needed from GitHub's description of a release; {} if there is no
@@ -119,9 +111,9 @@ static func read_release(data: Variant) -> Dictionary:
 		return {}
 	for asset: Variant in data.assets:
 		if asset is Dictionary and asset.get("name") is String and asset.name.ends_with(".msi") \
-				and asset.get("url") is String and asset.get("size") is float \
+				and asset.get("browser_download_url") is String and asset.get("size") is float \
 				and asset.get("digest") is String and asset.digest.begins_with("sha256:"):
-			return {"version": version, "url": asset.url, "size": int(asset.size),
+			return {"version": version, "url": asset.browser_download_url, "size": int(asset.size),
 				"sha256": asset.digest.trim_prefix("sha256:").to_lower()}
 	return {}
 
@@ -135,20 +127,12 @@ func _set_status(value: Status) -> void:
 
 ## Downloads the installer; the answer comes as download_finished.
 func download() -> void:
-	# GitHub answers with the address of its file storage. The token must not go there,
-	# so the redirect is followed by hand.
-	var answer := {"code": 0}
-	if release.url.begins_with(api + "/"):
-		answer = await _ask(release.url, "application/octet-stream")
-	if answer.code != 302 or not answer.location.begins_with(api.get_slice("//", 0) + "//"):
-		download_finished.emit(false)
-		return
 	_remove_downloads()
 	DirAccess.make_dir_recursive_absolute(FOLDER)
 	_download = HTTPRequest.new()
 	_download.download_file = installer_path()
 	add_child(_download)
-	var ok := _download.request(answer.location, ["User-Agent: Christbaumkugeln"]) == OK
+	var ok := _download.request(release.url, ["User-Agent: Christbaumkugeln"]) == OK
 	if ok:
 		var result: Array = await _download.request_completed
 		ok = result[0] == HTTPRequest.RESULT_SUCCESS and result[1] == 200
@@ -188,23 +172,3 @@ func install() -> bool:
 func _remove_downloads() -> void:
 	for file in DirAccess.get_files_at(FOLDER) if DirAccess.dir_exists_absolute(FOLDER) else PackedStringArray():
 		DirAccess.remove_absolute(FOLDER + file)
-
-
-## Request with the token. Returns {code, body, location}; code 0 = no connection.
-func _ask(url: String, accept: String) -> Dictionary:
-	var request := HTTPRequest.new()
-	request.timeout = 20
-	request.max_redirects = 0
-	add_child(request)
-	var answer := {"code": 0, "body": PackedByteArray(), "location": ""}
-	if request.request(url, ["Authorization: Bearer " + _token, "Accept: " + accept,
-			"X-GitHub-Api-Version: 2022-11-28", "User-Agent: Christbaumkugeln"]) == OK:
-		var result: Array = await request.request_completed
-		if result[0] == HTTPRequest.RESULT_SUCCESS or result[0] == HTTPRequest.RESULT_REDIRECT_LIMIT_REACHED:
-			answer.code = result[1]
-			answer.body = result[3]
-			for header: String in result[2]:
-				if header.to_lower().begins_with("location:"):
-					answer.location = header.substr(9).strip_edges()
-	request.queue_free()
-	return answer

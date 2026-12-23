@@ -78,8 +78,6 @@ func _look_for_update() -> void:
 		await get_tree().create_timer(1).timeout
 	if Updater.status == Updater.Status.AVAILABLE:
 		open(UpdateDialog.new())
-	elif Updater.status == Updater.Status.BAD_TOKEN:
-		open(Message.new("UPDATES", "UPDATE_BAD_TOKEN"))
 
 
 ## The window should fit on small laptop screens as well.
