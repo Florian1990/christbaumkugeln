@@ -17,8 +17,8 @@
     <p xml:lang="de">Die Texte schreibst du selbst oder importierst sie von jemand anderem.</p>
   </description>
   <launchable type="desktop-id">io.github.florian1990.Christbaumkugeln.desktop</launchable>
-  <url type="homepage">https://github.com/Florian1990/christbumkugeln</url>
-  <url type="bugtracker">https://github.com/Florian1990/christbumkugeln/issues</url>
+  <url type="homepage">https://github.com/Florian1990/christbaumkugeln</url>
+  <url type="bugtracker">https://github.com/Florian1990/christbaumkugeln/issues</url>
   <content_rating type="oars-1.1"/>
   <releases>
     <release version="@VERSION@" date="@DATE@"/>

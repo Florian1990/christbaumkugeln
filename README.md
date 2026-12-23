@@ -8,10 +8,10 @@ Läuft unter Linux und Windows, gebaut mit [Godot](https://godotengine.org) 4.7.
 ## Installieren
 
 - **Linux** (Fedora und andere mit Flatpak): auf der
-  [Webseite](https://florian1990.github.io/christbumkugeln/) „Installieren" wählen und die Datei mit
+  [Webseite](https://florian1990.github.io/christbaumkugeln/) „Installieren" wählen und die Datei mit
   GNOME Software öffnen. Updates kommen danach wie bei anderen Programmen.
 - **Windows**: `christbaumkugeln-<Version>.msi` aus der
-  [neuesten Veröffentlichung](https://github.com/Florian1990/christbumkugeln/releases/latest) öffnen.
+  [neuesten Veröffentlichung](https://github.com/Florian1990/christbaumkugeln/releases/latest) öffnen.
   Adminrechte sind nicht nötig. Die Datei ist nicht signiert, Windows warnt deshalb eventuell:
   *Weitere Informationen → Trotzdem ausführen*. Das Spiel sucht einmal am Tag bei GitHub nach einer
   neuen Version und installiert sie auf Wunsch; abschalten lässt sich das in den Einstellungen.

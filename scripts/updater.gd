@@ -9,7 +9,7 @@ signal progressed(part: float)
 signal download_finished(ok: bool)
 
 const API := "https://api.github.com"
-const REPOSITORY := "Florian1990/christbumkugeln"
+const REPOSITORY := "Florian1990/christbaumkugeln"
 const PATH := "user://updates.json"
 const FOLDER := "user://updates/"
 

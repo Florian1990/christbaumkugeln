@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 id=io.github.florian1990.Christbaumkugeln
-url=${PAGES_URL:-https://florian1990.github.io/christbumkugeln}
+url=${PAGES_URL:-https://florian1990.github.io/christbaumkugeln}
 version=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)
 app=dist/flatpak pages=dist/pages
 share=$app/files/share
@@ -58,7 +58,7 @@ Name=$id
 Branch=stable
 Url=$url/repo/
 SuggestRemoteName=christbaumkugeln
-Homepage=https://github.com/Florian1990/christbumkugeln
+Homepage=https://github.com/Florian1990/christbaumkugeln
 IsRuntime=false
 RuntimeRepo=https://dl.flathub.org/repo/flathub.flatpakrepo
 GPGKey=$(gpg --export "$key" | base64 -w0)

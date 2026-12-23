@@ -31,7 +31,7 @@ class Handler(BaseHTTPRequestHandler):
         mode, _, path = self.path[1:].partition("/")
         if mode == "limited":
             self.answer(403)
-        elif mode in ("good", "tampered") and path == "repos/Florian1990/christbumkugeln/releases/latest":
+        elif mode in ("good", "tampered") and path == "repos/Florian1990/christbaumkugeln/releases/latest":
             digest = hashlib.sha256(content if mode == "good" else b"other").hexdigest()
             assets = [{"name": "game-linux.zip", "browser_download_url": base + "/none", "size": 1, "digest": "sha256:00"},
                       {"name": "game.msi", "browser_download_url": base + "/download", "size": len(content), "digest": "sha256:" + digest}]
