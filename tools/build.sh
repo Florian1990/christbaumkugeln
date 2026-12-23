@@ -5,7 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p dist && touch dist/.gdignore  # keeps Godot from importing build results
 version=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)
-godot --headless --path . --import
+# Godot 4.7.2 was once seen to abort on exit after a complete first import; then try again.
+godot --headless --path . --import || godot --headless --path . --import
 godot --headless --path . -s res://tests/run_tests.gd
 rm -rf dist/linux dist/windows
 mkdir -p dist/linux dist/windows
