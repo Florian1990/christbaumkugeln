@@ -51,7 +51,7 @@ jobs:
             -d ~/.local/share/godot/export_templates/$GODOT.stable
           rm -f godot.zip templates.zip Godot_v*
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends gcc-mingw-w64-x86-64 wixl msitools zip \
+          sudo apt-get install -y -qq --no-install-recommends gcc-mingw-w64-x86-64 wixl zip \
             flatpak ostree appstream appstream-compose desktop-file-utils gnupg
 
       - name: Test and build
@@ -71,7 +71,6 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir release
-          (cd dist/winget && zip -qr "../../release/winget-$VERSION.zip" "$VERSION")
           mv "dist/christbaumkugeln-$VERSION"* release/
           awk -v head="## $VERSION" '$0 == head {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > notes.md
 

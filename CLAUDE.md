@@ -6,7 +6,7 @@ Christbaumkugeln ist ein Spiel in Godot 4.7.2 (GDScript) für Linux und Windows.
 Spielregeln stehen in [README.md](README.md). Vorher lesen:
 
 - [docs/VERSIONING.md](docs/VERSIONING.md) vor jeder Änderung an Spielstand oder Exportdateien
-- [docs/RELEASE.md](docs/RELEASE.md) vor Änderungen an Veröffentlichung, MSI, Flatpak, winget oder Updates
+- [docs/RELEASE.md](docs/RELEASE.md) vor Änderungen an Veröffentlichung, MSI, Flatpak oder Updates
 
 ## Dokumentation aktuell halten
 
@@ -21,7 +21,7 @@ addons/argon2/build.sh                                       # nach dem Klonen z
 godot --headless --path . --import                           # nach dem Klonen und nach neuem class_name
 godot --headless --path . -s res://tests/run_tests.gd        # Tests von Spielregeln, Speichern, Migration
 tools/test_updater.sh                                        # Updater gegen ein nachgestelltes GitHub
-tools/build.sh                                               # beide Tests, dann ZIPs, MSI und winget-Manifeste nach dist/
+tools/build.sh                                               # beide Tests, dann ZIPs und MSI nach dist/
 tools/build_flatpak.sh                                       # nach build.sh: Flatpak-Paketquelle nach dist/pages
 tools/ui_tour.sh                                             # Mausklicks durchs Spiel, Bilder in dist/shots
 tools/smoke_windows.sh                                       # Windows-Build unter Wine, als root, nach build.sh
@@ -69,5 +69,4 @@ tools/smoke_windows.sh                                       # Windows-Build unt
 - Wine 9 aus Ubuntu 24.04 stürzt mit Godot 4.7 ab. `smoke_windows.sh` lädt deshalb Wine 10 nach
   `dist/wine10` und startet es mit leerer Umgebung.
 - `OS.create_process` setzt Argumente wie `NAME=wert` in Anführungszeichen, `msiexec` versteht sie dann
-  nicht. Die MSI erkennt ein Update aus dem Spiel deshalb an `/passive` (`UILevel = 3`), und das
-  winget-Manifest verlangt `/quiet`, damit sich das Spiel dort nicht von selbst öffnet.
+  nicht. Die MSI erkennt ein Update aus dem Spiel deshalb an `/passive` (`UILevel = 3`).

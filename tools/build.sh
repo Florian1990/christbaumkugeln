@@ -2,7 +2,7 @@
 # Tests the game and builds in dist: christbaumkugeln-<version>-{linux,windows}.zip and
 # the Windows installer christbaumkugeln-<version>.msi (for one user, not signed).
 # Works on Linux; needs godot 4.7.2 in the PATH and its export templates, python3 and:
-# apt-get install gcc gcc-mingw-w64-x86-64 wixl msitools zip
+# apt-get install gcc gcc-mingw-w64-x86-64 wixl zip
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p dist && touch dist/.gdignore  # keeps Godot from importing build results
@@ -28,6 +28,4 @@ for platform in linux windows; do
 done
 rm -f "dist/christbaumkugeln-$version.msi"
 wixl -a x64 -D "Version=$version" -D Source=dist/windows -o "dist/christbaumkugeln-$version.msi" installer/christbaumkugeln.wxs
-rm -rf dist/winget
-tools/winget_manifest.py "$version" "dist/christbaumkugeln-$version.msi" "dist/winget/$version"
 ls -lh dist/*"$version"*
