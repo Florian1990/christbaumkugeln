@@ -6,18 +6,24 @@ signal save_failed
 const PATH := "user://christbaum.json"
 
 var model := CalendarModel.new()
-## {} or {salt, hash}
+## See Passwords. {} = none.
 var pin := {}
+## Whether files are sealed (see Obfuscation). Texts are then only accessible with a PIN.
+var obfuscate := true
 ## language "" = follow the system.
-var settings := {"language": "", "music": 0.5, "sound": 0.8, "obfuscate": true}
+var settings := {"language": "", "music": 0.5, "sound": 0.8}
 var path := PATH
-## True if the save on disk belongs to a newer version (or could not be backed up).
+## True if the save on disk belongs to a newer version, could not be backed up, or the
+## password library is missing.
 ## Then nothing is ever written, so that it survives until the game is updated.
 var blocked := false
 
 
 func _ready() -> void:
-	load_all()
+	if Passwords.available():
+		load_all()
+	else:
+		blocked = true
 
 
 ## Local time as "YYYY-MM-DDTHH:MM:SS".
@@ -26,37 +32,41 @@ func now() -> String:
 
 
 # --- PIN -----------------------------------------------------------------
-# Keeps curious players out of the texts. It is not encryption: the save file is readable.
+# Keeps curious players out of the texts.
 
 func has_pin() -> bool:
 	return not pin.is_empty()
 
 
 func set_pin(code: String) -> void:
-	if code.is_empty():
+	pin = Passwords.create(code)
+
+
+## Only possible for files that are not obfuscated.
+func remove_pin() -> void:
+	if not obfuscate:
 		pin = {}
-	else:
-		var salt := Crypto.new().generate_random_bytes(16).hex_encode()
-		pin = {"salt": salt, "hash": (salt + code).sha256_text()}
+		_save_twice()
 
 
 func check_pin(code: String) -> bool:
-	return not has_pin() or (pin.salt + code).sha256_text() == pin.hash
-
-
-static func _valid_pin(value: Variant) -> Dictionary:
-	if value is Dictionary and value.get("salt") is String and value.get("hash") is String:
-		return {"salt": value.salt, "hash": value.hash}
-	return {}
+	if not Passwords.verify(pin, code):
+		return false
+	if pin.has("sha256_salt"):
+		# Now that the PIN is known, the detour via the old hash can go.
+		set_pin(code)
+		_save_twice()
+	return true
 
 
 # --- Import and export ---------------------------------------------------
 
 func export_file(target: String) -> bool:
+	if obfuscate and not has_pin():
+		return false
 	var data := _header(Migrations.TEXTS)
 	data.merge(model.export_texts())
-	if has_pin():
-		data.pin = pin
+	data.pin = pin
 	return _write(target, _finish(data))
 
 
@@ -66,16 +76,19 @@ func read_export(source: String) -> Array:
 	var result := Migrations.migrate(data, Migrations.TEXTS)
 	if result == Migrations.Result.OK and not CalendarModel.is_export(data):
 		result = Migrations.Result.INVALID
+	if result == Migrations.Result.OK:
+		data.pin = Passwords.checked(data.get("pin"))
 	return [result, data]
 
 
 ## A PIN in the file protects its texts here as well. Returns true if it was taken over.
 func import_data(data: Dictionary, replace: bool) -> bool:
 	model.import_texts(data, replace)
-	var file_pin := _valid_pin(data.get("pin"))
-	var adopt := not file_pin.is_empty() and (replace or not has_pin())
+	var adopt: bool = not data.pin.is_empty() and (replace or not has_pin())
 	if adopt:
-		pin = file_pin
+		pin = data.pin
+	# What was obfuscated must not end up readable on this disk.
+	obfuscate = obfuscate or data.was_sealed
 	save()
 	return adopt
 
@@ -87,12 +100,16 @@ static func _header(kind: String) -> Dictionary:
 
 
 func _finish(data: Dictionary) -> Dictionary:
-	return Obfuscation.seal(data) if settings.obfuscate else data
+	return Obfuscation.seal_file(data) if obfuscate else data
 
 
 func set_obfuscate(on: bool) -> void:
-	settings.obfuscate = on
-	# The second time replaces the .bak file, which would still be in the old style.
+	obfuscate = on
+	_save_twice()
+
+
+## The second time replaces the .bak file, which would still hold the old secrets.
+func _save_twice() -> void:
 	if save():
 		save()
 
@@ -128,6 +145,8 @@ func load_all() -> void:
 				# Without a copy of the original, an update must not touch it.
 				blocked = true
 			_apply(data)
+			if Migrations.major(written_by) < Migrations.major(Migrations.current_version()):
+				_save_twice()
 			return
 		if source == path and FileAccess.file_exists(path):
 			# Keep the damaged file for rescue attempts instead of overwriting it.
@@ -135,7 +154,12 @@ func load_all() -> void:
 
 
 ## Keeps the save as the other version left it: christbaum.v1.2.0.json
+## Only weak PIN hashes from before 3.0.0 are left out, they must not stay on the disk.
 func _archive(content: PackedByteArray, version: String) -> bool:
+	if Migrations.major(version) < 3:
+		var data: Dictionary = JSON.parse_string(content.get_string_from_utf8())
+		data.pin = {}
+		return _write(archive_path(version), data)
 	var file := FileAccess.open(archive_path(version), FileAccess.WRITE)
 	return file != null and file.store_buffer(content)
 
@@ -146,7 +170,8 @@ func archive_path(version: String) -> String:
 
 func _apply(data: Dictionary) -> void:
 	model.from_dict(data.calendar)
-	pin = _valid_pin(data.get("pin"))
+	pin = Passwords.checked(data.get("pin"))
+	obfuscate = data.was_sealed
 	var stored: Variant = data.get("settings")
 	if stored is Dictionary:
 		if stored.get("language") in ["", "de", "en"]:
@@ -154,8 +179,6 @@ func _apply(data: Dictionary) -> void:
 		for key: String in ["music", "sound"]:
 			if stored.get(key) is float:
 				settings[key] = clampf(stored[key], 0, 1)
-		if stored.get("obfuscate") is bool:
-			settings.obfuscate = stored.obfuscate
 
 
 static func _write(target: String, data: Dictionary) -> bool:

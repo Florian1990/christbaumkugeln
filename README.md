@@ -30,22 +30,37 @@ gelesen sind.
 
 ### Texte für jemand anderen vorbereiten
 
-Texte schreiben, PIN festlegen, exportieren, Datei weitergeben. Beim Import wird die PIN
-übernommen und die Verwaltung sofort gesperrt. Ein Beispiel liegt in
+PIN oder Passwort festlegen, Texte schreiben, exportieren, Datei weitergeben. Beim Import wird der
+Schutz übernommen und die Verwaltung sofort gesperrt. Ein Beispiel liegt in
 `examples/christbaum-texte.json`.
 
-Texte, Abhängigkeiten und PIN werden in Spielstand und Exportdateien verschlüsselt gespeichert. Das
-lässt sich unter „Regeln und Dateien" abschalten. Verschlüsselung und PIN schützen vor Neugier,
-nicht vor Technikkundigen: Der Schlüssel steckt im Spiel, und die PIN lässt sich entfernen.
-PIN vergessen? Spiel beenden und im Spielstand den Wert von `"pin"` durch `{}` ersetzen.
+### Schutz vor Neugier
+
+- **Verschlüsselt** (Voreinstellung): Texte und Abhängigkeiten stehen unlesbar in Spielstand und
+  Exportdateien, eine PIN oder ein Passwort ist Pflicht. Wer den Schutz abschalten will, muss sie
+  eingeben. Eine Signatur bemerkt, wenn jemand die PIN in der Datei löscht oder austauscht; solche
+  Dateien lehnt das Spiel ab.
+- **Ohne Schutz**: Dateien sind normales JSON, eine PIN ist freiwillig.
+
+Das hält neugierige Spieler ab, nicht Technikkundige: Der Schlüssel steckt im Spiel.
+
+Die PIN selbst wird nie gespeichert, nur ein gesalzener Argon2id-Hash. Ein gutes Passwort lässt
+sich daraus nicht zurückgewinnen. Eine kurze PIN bleibt mit genug Rechenzeit erratbar, deshalb
+besser keine verwenden, die auch anderswo gilt.
+
+**PIN vergessen?** Bei verschlüsselten Dateien gibt es keinen Ersatzweg zum Bearbeiten der Texte.
+Weiterspielen geht. Für einen Neuanfang das Spiel beenden und alle Dateien im
+Spielstand-Ordner löschen.
 
 ### Wo liegt der Spielstand?
+
+Die Argon2-Bibliothek muss neben dem Programm liegen, also immer den ganzen Ordner kopieren.
 
 - Linux: `~/.local/share/Christbaumkugeln/christbaum.json`
 - Windows: `%APPDATA%\Christbaumkugeln\christbaum.json`
 
 Daneben liegen `.bak` (der vorige Stand) und nach einem Update `christbaum.v<Version>.json`
-(der Stand vor dem Update, unverändert; aus Version 1 also mit lesbaren Texten).
+(der Stand vor dem Update, bei Version 1 und 2 ohne PIN-Hash; aus Version 1 mit lesbaren Texten).
 
 ## Entwickeln
 
@@ -59,6 +74,7 @@ tools/smoke_windows.sh        # startet den Windows-Build unter Wine (als root)
 
 | Ordner | Inhalt |
 | --- | --- |
+| `addons/argon2` | Bibliothek für das sichere Ablegen von PIN und Passwort |
 | `scripts/core` | Spielregeln und Datenmigration, ohne Oberfläche |
 | `scripts/ui` | Fenster und Aussehen |
 | `scripts/store.gd` | Speichern, Laden, PIN, Import und Export |
@@ -71,10 +87,10 @@ Vor Änderungen am Datenformat bitte [docs/VERSIONING.md](docs/VERSIONING.md) le
 
 Vorbereitet, aber noch nicht gebaut oder getestet: Touch-Bedienung, Hochformat, Zurück-Taste,
 Bildschirmtastatur, Kameraaussparung und Texturformate sind berücksichtigt. Es fehlen das
-Android-SDK, eine Exportvorlage „Android" in Godot und ein Schlüssel zum Signieren
+Android-SDK, die Argon2-Bibliothek für ARM (`addons/argon2`), eine Exportvorlage „Android" in Godot und ein Schlüssel zum Signieren
 ([Anleitung](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html)).
 
 ## Rechte
 
-Die Schriften Berkshire Swash und Lora stehen unter der SIL Open Font License (`assets/fonts`).
+Argon2 steht unter CC0 oder Apache 2.0 (`addons/argon2`). Die Schriften Berkshire Swash und Lora stehen unter der SIL Open Font License (`assets/fonts`).
 Alle Klänge erzeugt `tools/make_audio.py`; die Melodie ist „O Tannenbaum" (gemeinfrei).

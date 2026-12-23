@@ -1,0 +1,48 @@
+{
+  "game": "christbaumkugeln",
+  "kind": "texts",
+  "version": "3.0.0",
+  "mode": "dependencies",
+  "texts": [
+    {
+      "text": {
+        "sealed": "1kFg3G8CAZjnwMryK/kpMg8DOvyhmGnGyiyEf52OkoRP4AAF0M6V8+8mwX7bLUhuCe+lp2woFQBzy+XZaRWBxJkJKlkZtwqoZtkhCf3AJzM="
+      },
+      "returns": false,
+      "requires": {
+        "sealed": "MfMOO9od0z/gLYMD9SHNMbJ7f6mAhog7w8hzGmlnhjNvjzoZjsq8SdsGP/AbbiK4sx1MTQwwN8v8UcdsV8pRHw=="
+      }
+    },
+    {
+      "text": {
+        "sealed": "GvMJMj39BV9wZukrnkcXHShyAnRfovpPgD/dWICw51UYJ20meB3lOv94z3OBriHWK2hsZYzvUUokVGjohtAJH+vguYFNvsTciBJwqlCsBHE="
+      },
+      "returns": true,
+      "requires": {
+        "sealed": "8SuWiTbVWzNUdTuyvInlRamlyX1PxYSdzmsFXrWpV84nFy30yjmtlFVUOYnlwoFm0VH/0B0jEcX3SGfUV1tH7Q=="
+      }
+    },
+    {
+      "text": {
+        "sealed": "Cj1mh1bIro8NMH135xJRJllNFqYBjGqboypHhjHHDRvkZ2fhz5buOzek2dG+/wdP08BJaOTTUR+XCRffoyf7SA=="
+      },
+      "returns": false,
+      "requires": {
+        "sealed": "3A3pJhMp2q0Z7Ys66uDSeV+4KEU3Ejc8B8o9l4JIYu9HSAfzgiMGhjUkSUYOsMSWqXKUcKWFQgBJElY4Z6z4Nw=="
+      }
+    },
+    {
+      "text": {
+        "sealed": "vETOB3iuW2RKGk6K8cEJOvh7p8bA9UNTns9kLYjyuTY7aDfjjb8f/UZUvrA31BtJLC1+C3Ynv0qE+GIxxnyJ+Q=="
+      },
+      "returns": false,
+      "requires": {
+        "sealed": "oDh0cF9OlglkPWmWsNaxEgID+fp0PanHo2fgMt2MHfiZMwbGngOIoyzijUijRC3MahXHOden179IUfwSvDHFdQ=="
+      }
+    }
+  ],
+  "pin": {
+    "sealed": "vf61rgSm8tgsg35PyVJ+yMssoumngVmwa+LrXNFUy4KnfJuPsohUaJehALg5U2eh7E3V16i/JJXq27xdP3yhDOl5ageL8SoUQ/DX8Y6u0pDHsswf1YtAoFxns4DFLUFiEc0HSGxSBwrucvKXNSQqwr4wzfi+++sWBa/bV6zkQp3hJJPOKeX6nnlYmJDbf6mKdcdPg+Xafs0lthHtq8p8hs7ADZWSZgK/V4fMM/f3Kx319bWKZstTK0C0nJjXU55O"
+  },
+  "signature": "0d101757291a1eedf119fc96b62bdc5602f91d10268e9993d1cab3ba3e5390bd"
+}

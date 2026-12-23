@@ -4,7 +4,7 @@ config_version=5
 
 config/name="Christbaumkugeln"
 config/description="Jeden Tag eine Kugel vom Christbaum nehmen und eine Botschaft lesen."
-config/version="2.0.0"
+config/version="3.0.0"
 config/icon="res://assets/icon.png"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Christbaumkugeln"

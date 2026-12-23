@@ -2,6 +2,16 @@
 
 Versionen nach [SemVer](docs/VERSIONING.md).
 
+## 3.0.0
+
+- PIN oder Passwort (auch Buchstaben und Sonderzeichen, bis 64 Zeichen) werden nur noch als
+  Argon2id-Hash gespeichert. Bisherige PINs gelten weiter, ihre schwächeren Hashes werden ersetzt.
+- Verschlüsselte Spielstände und Exportdateien verlangen eine PIN. Verschlüsselung abschalten sowie
+  PIN ändern oder entfernen geht nur nach Eingabe der bisherigen.
+- Dateien, in denen die PIN gelöscht oder ausgetauscht wurde, werden abgelehnt.
+- Neben dem Programm liegt nun eine Bibliothek, die mitkopiert werden muss.
+- Behoben: `Esc` schloss Fenster mit Eingabefeld nicht; Fehlermeldungen in der Konsole beim Speichern.
+
 ## 2.0.0
 
 - Texte, Abhängigkeiten und PIN werden in Spielstand und Exportdateien verschlüsselt gespeichert

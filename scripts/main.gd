@@ -63,7 +63,8 @@ func _ready() -> void:
 	refresh(false)
 	if Store.blocked:
 		_note.hide()
-		var message := Message.new("BLOCKED_TITLE", "BLOCKED", [["QUIT", "", Callable()]])
+		var reason := "BLOCKED" if Passwords.available() else "INCOMPLETE"
+		var message := Message.new(reason + "_TITLE", reason, [["QUIT", "", Callable()]])
 		message.closed.connect(get_tree().quit)
 		open(message)
 
@@ -148,12 +149,37 @@ func open(overlay: Overlay) -> void:
 
 
 func open_management() -> void:
-	if not Store.has_pin():
-		open(_management())
-		return
-	var dialog := PinDialog.new(false)
-	dialog.accepted.connect(func() -> void: open(_management()))
+	if Store.has_pin():
+		var dialog := PinDialog.verify()
+		dialog.accepted.connect(_show_management)
+		open(dialog)
+	elif Store.obfuscate:
+		# Obfuscated texts need a PIN, so none can be written before it is set.
+		open(Message.new("PROTECT_TITLE", "PROTECT", [
+			["PIN_SET", "GreenButton", _create_pin],
+			["IMPORT", "GreenButton", func() -> void: Importer.start(overlays, on_imported)],
+			["PROTECT_NOT", "QuietButton", func() -> void:
+				Store.set_obfuscate(false)
+				_show_management()],
+			["CANCEL", "QuietButton", Callable()]]))
+	else:
+		_show_management()
+
+
+func _create_pin() -> void:
+	var dialog := PinDialog.create()
+	dialog.accepted.connect(_show_management)
 	open(dialog)
+
+
+func on_imported(locked: bool) -> void:
+	refresh()
+	if not locked:
+		_show_management()
+
+
+func _show_management() -> void:
+	open(_management())
 
 
 func _management() -> Management:
@@ -166,10 +192,14 @@ func _on_overlays_changed() -> void:
 	room.enabled = not _busy and overlays.get_child_count() == 0
 
 
+func _input(event: InputEvent) -> void:
+	# Early, because text fields would otherwise swallow the Escape key.
+	if event.is_action_pressed("ui_cancel") and _go_back():
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
-		_go_back()
-	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F11:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F11:
 		var full := get_window().mode == Window.MODE_FULLSCREEN
 		get_window().mode = Window.MODE_WINDOWED if full else Window.MODE_FULLSCREEN
 

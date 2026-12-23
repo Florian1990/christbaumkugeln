@@ -12,7 +12,7 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	var store: Node = load("res://scripts/store.gd").new()
 	store.path = folder + "save.json"
-	store.settings = {"language": "de", "music": 0.25, "sound": 0.75, "obfuscate": true}
+	store.settings = {"language": "de", "music": 0.25, "sound": 0.75}
 	store.set_pin("4711")
 	var model: CalendarModel = store.model
 	model.mode = CalendarModel.FIXED

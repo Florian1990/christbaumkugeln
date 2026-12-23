@@ -16,6 +16,7 @@ enum Result { OK, NEWER, INVALID }
 ## TEXTS, and changes it in place. Never edit a released step; add a new one.
 static var steps: Dictionary = {
 	2: _to_2,
+	3: _to_3,
 }
 
 
@@ -23,6 +24,15 @@ static var steps: Dictionary = {
 static func _to_2(data: Dictionary, kind: String) -> void:
 	if kind == SAVE and data.get("settings") is Dictionary:
 		data.settings.obfuscate = true
+
+
+## PINs are kept as Argon2id instead of SHA-256. Sealed files are recognised by their
+## contents, the setting "obfuscate" is gone.
+static func _to_3(data: Dictionary, kind: String) -> void:
+	data.pin = Passwords.from_sha256(data.get("pin"))
+	if kind == SAVE and data.get("settings") is Dictionary:
+		data.was_sealed = data.was_sealed or data.settings.get("obfuscate") == true
+		data.settings.erase("obfuscate")
 
 
 static func current_version() -> String:
@@ -41,7 +51,7 @@ static func migrate(data: Variant, kind: String, target := current_version()) ->
 	if from > to:
 		return Result.NEWER
 	# Only now: a newer version may seal its values differently.
-	if not Obfuscation.unseal(data):
+	if not Obfuscation.open_file(data, from):
 		return Result.INVALID
 	for step in range(from + 1, to + 1):
 		if not steps.has(step):

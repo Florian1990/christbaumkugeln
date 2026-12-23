@@ -120,18 +120,21 @@ func _fill_rules() -> void:
 	_rules.add_child(UI.panel_row(order))
 
 	var pin_buttons := UI.row([UI.button("PIN_CHANGE" if Store.has_pin() else "PIN_SET", _set_pin, "GreenButton")])
-	if Store.has_pin():
-		pin_buttons.add_child(UI.button("PIN_REMOVE", func() -> void:
-			Store.set_pin("")
-			Store.save()
-			_fill_rules(), "QuietButton"))
+	if Store.has_pin() and not Store.obfuscate:
+		pin_buttons.add_child(UI.button("PIN_REMOVE", _with_pin.bind(func() -> void:
+			Store.remove_pin()
+			_fill_rules()), "QuietButton"))
 	_rules.add_child(_section("PIN", "PIN_HINT", pin_buttons))
 
 	var obfuscate := CheckBox.new()
 	obfuscate.text = "OBFUSCATE_OPTION"
 	obfuscate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	obfuscate.button_pressed = Store.settings.obfuscate
-	obfuscate.toggled.connect(Store.set_obfuscate)
+	obfuscate.button_pressed = Store.obfuscate
+	obfuscate.toggled.connect(func(on: bool) -> void:
+		obfuscate.set_pressed_no_signal(not on)  # until the PIN is entered
+		_with_pin(func() -> void:
+			Store.set_obfuscate(on)
+			_fill_rules()))
 	_rules.add_child(_section("OBFUSCATE", "OBFUSCATE_HINT", obfuscate))
 
 	var export_button := UI.button("EXPORT", _export, "GreenButton")
@@ -146,8 +149,23 @@ func _section(heading: String, hint: String, content: Control) -> Control:
 	return UI.panel_row(UI.column([UI.title(heading, 30), UI.label(hint, true), content], 10))
 
 
+## Runs action once the PIN has been entered (or created, if there is none yet).
+## Asked for again although the management is open: someone may have left it open.
+func _with_pin(action: Callable) -> void:
+	var dialog := PinDialog.verify() if Store.has_pin() else PinDialog.create()
+	dialog.accepted.connect(action)
+	_open(dialog)
+
+
 func _set_pin() -> void:
-	var dialog := PinDialog.new(true)
+	if Store.has_pin():
+		_with_pin(_create_pin)
+	else:
+		_create_pin()
+
+
+func _create_pin() -> void:
+	var dialog := PinDialog.create()
 	dialog.accepted.connect(_fill_rules)
 	_open(dialog)
 
@@ -161,25 +179,8 @@ func _reset() -> void:
 		["CANCEL", "QuietButton", Callable()]]))
 
 
-func _choose_file(mode: FileDialog.FileMode, action: Callable) -> void:
-	var dialog := FileDialog.new()
-	dialog.file_mode = mode
-	dialog.access = FileDialog.ACCESS_FILESYSTEM
-	dialog.use_native_dialog = true
-	dialog.filters = ["*.json;%s;application/json" % tr("FILE_FILTER")]
-	dialog.current_dir = OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
-	if mode == FileDialog.FILE_MODE_SAVE_FILE:
-		dialog.current_file = tr("FILE_NAME")
-	dialog.file_selected.connect(func(file: String) -> void:
-		action.call(file)
-		dialog.queue_free())
-	dialog.canceled.connect(dialog.queue_free)
-	add_child(dialog)
-	dialog.popup_centered_ratio(0.9)
-
-
 func _export() -> void:
-	_choose_file(FileDialog.FILE_MODE_SAVE_FILE, export_to)
+	Importer.choose_file(get_parent(), FileDialog.FILE_MODE_SAVE_FILE, export_to)
 
 
 func export_to(file: String) -> void:
@@ -187,28 +188,10 @@ func export_to(file: String) -> void:
 
 
 func _import() -> void:
-	_choose_file(FileDialog.FILE_MODE_OPEN_FILE, import_from)
+	Importer.start(get_parent(), on_imported)
 
 
-func import_from(file: String) -> void:
-	var read: Array = Store.read_export(file)
-	var data: Variant = read[1]
-	if read[0] == Migrations.Result.NEWER:
-		_open(Message.new("IMPORT", "IMPORT_NEWER"))
-	elif read[0] != Migrations.Result.OK:
-		_open(Message.new("IMPORT", "IMPORT_FAILED"))
-	elif Store.model.entries.is_empty():
-		_finish_import(data, true)
-	else:
-		_open(Message.new("IMPORT", tr("IMPORT_ASK").format({"n": data.texts.size()}), [
-			["IMPORT_REPLACE", "", _finish_import.bind(data, true)],
-			["IMPORT_APPEND", "GreenButton", _finish_import.bind(data, false)],
-			["CANCEL", "QuietButton", Callable()]]))
-
-
-func _finish_import(data: Dictionary, replace: bool) -> void:
-	var locked: bool = Store.import_data(data, replace)
-	_open(Message.new("IMPORT", tr("IMPORT_LOCKED" if locked else "IMPORT_DONE").format({"n": data.texts.size()})))
+func on_imported(locked: bool) -> void:
 	if locked:
 		close()  # The person importing may be the player: do not show the list.
 	else:

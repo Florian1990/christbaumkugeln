@@ -35,8 +35,11 @@ for _ in $(seq 25); do
   [ -f "$data/christbaum.v1.0.0-beta.1.json" ] && break
 done
 sleep 5
+version=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' "$1/project.godot")
 import -window root "$1/dist/smoke_windows.png"
-[ -f "$data/christbaum.v1.0.0-beta.1.json" ] && kill -0 $! && echo "OK: running, older save archived"
+[ -f "$data/christbaum.v1.0.0-beta.1.json" ] && kill -0 $! \
+  && grep -q "\"version\": \"$version\"" "$data/christbaum.json" && grep -q signature "$data/christbaum.json" \
+  && echo "OK: running, older save archived, converted and signed"
 result=$?
 kill $! 2>/dev/null
 exit $result

@@ -229,13 +229,16 @@ func test_files_of_all_versions() -> void:
 		check(model.logbook.size() == 2 and model.logbook[1].text == "Zwei „Grüße“", version + ": logbook")
 		check(model.entries[1].returns and model.was_drawn(2) and model.tree.size() == 3, version + ": tree")
 		check(store.check_pin("4711") and not store.check_pin("1"), version + ": PIN")
-		check(store.settings == {"language": "de", "music": 0.25, "sound": 0.75, "obfuscate": true}, version + ": settings")
+		check(store.settings == {"language": "de", "music": 0.25, "sound": 0.75}, version + ": settings")
+		check(store.obfuscate, version + ": obfuscated from now on")
 
 		var read: Array = store.read_export(FIXTURES + version + "/texts.json")
 		check(read[0] == Migrations.Result.OK, version + ": texts load")
+		check(Passwords.verify(read[1].pin, "4711"), version + ": PIN of the texts")
 		store.import_data(read[1], true)
 		check(store.model.entries.size() == 4 and store.model.entries[1].returns, version + ": texts")
 		_clean(store.path)
+		DirAccess.remove_absolute(store.archive_path(version))
 		store.free()
 	for number in range(1, Migrations.major(Migrations.current_version()) + 1):
 		check(covered.has(number), "example files for version %d in %s" % [number, FIXTURES])
@@ -253,7 +256,7 @@ func test_obfuscation() -> void:
 	store.set_pin("0815")
 	store.model.draw(0, DAY)
 	var before: Dictionary = store.model.to_dict().duplicate(true)
-	check(store.settings.obfuscate, "on by default")
+	check(store.obfuscate, "on by default")
 	for sealed: bool in [true, false, true]:
 		store.set_obfuscate(sealed)
 		check(store.export_file(file), "exported")
@@ -269,7 +272,7 @@ func test_obfuscation() -> void:
 		var again: Node = StoreScript.new()
 		again.path = store.path
 		again.load_all()
-		check(again.model.to_dict() == before and again.settings.obfuscate == sealed, "loads again")
+		check(again.model.to_dict() == before and again.obfuscate == sealed, "loads again")
 		check(again.check_pin("0815") and not again.check_pin("1"), "PIN still works")
 		check(again.read_export(file)[0] == Migrations.Result.OK, "export readable")
 		again.free()
@@ -282,6 +285,111 @@ func test_obfuscation() -> void:
 	DirAccess.remove_absolute(file)
 	_clean(store.path)
 	store.free()
+
+
+func test_passwords() -> void:
+	# Official test vector of the Argon2 reference implementation.
+	check(Argon2.verify("password", "$argon2id$v=19$m=65536,t=2,p=1$c29tZXNhbHQ$CTFhFdXPJO1aFaMaO6Mm5c8y7cJHAph8ArZWb2GRPPc"), "test vector")
+	var record := Passwords.create("Pässwort 🎄")
+	check(record.hash.begins_with("$argon2id$v=19$m=65536,t=3,p=1$"), "Argon2id: " + record.hash)
+	check(Passwords.verify(record, "Pässwort 🎄") and not Passwords.verify(record, "Passwort"), "verify")
+	check(not Passwords.verify({}, ""), "no password is not an empty password")
+	check(Passwords.create("same").hash != Passwords.create("same").hash, "salted")
+	check(Passwords.checked(record) == record, "sound record")
+	for bad: Variant in [null, 1, {}, {"hash": 1}, {"hash": "x"}, {"hash": record.hash.replace("m=65536", "m=9999999")},
+			{"hash": record.hash.replace("t=3", "t=999")}]:
+		check(Passwords.checked(bad).is_empty(), "refused: %s" % [bad])
+
+	# A PIN of version 1 or 2 keeps working and becomes a plain Argon2id hash when used.
+	var store: Node = StoreScript.new()
+	store.path = "user://test_pin.json"
+	_clean(store.path)
+	store.pin = Passwords.from_sha256({"salt": "ab", "hash": "ab4711".sha256_text()})
+	check(store.pin.has("sha256_salt") and not store.check_pin("0000") and store.pin.has("sha256_salt"), "old PIN, wrong")
+	check(store.check_pin("4711") and not store.pin.has("sha256_salt") and store.check_pin("4711"), "old PIN, renewed")
+	store.remove_pin()
+	check(store.has_pin(), "PIN stays while files are obfuscated")
+	store.set_obfuscate(false)
+	store.remove_pin()
+	check(not store.has_pin(), "PIN removed")
+	store.obfuscate = true
+	check(not store.export_file("user://never.json"), "no obfuscated export without PIN")
+	_clean(store.path)
+	store.free()
+
+
+func test_no_weak_hash_survives_an_update() -> void:
+	for version: String in ["1.0.0", "2.0.0"]:
+		var store: Node = StoreScript.new()
+		store.path = "user://test_update.json"
+		_clean(store.path)
+		DirAccess.copy_absolute(FIXTURES + version + "/save.json", store.path)
+		store.load_all()
+		for path: String in [store.path, store.path + ".bak", store.archive_path(version)]:
+			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+			Obfuscation.unseal(data, Obfuscation.KEY_OF_VERSION_2 if data.version == "2.0.0" else Obfuscation.KEY)
+			check(not data.pin.has("salt") and (data.pin.is_empty() or data.pin.hash.begins_with("$argon2id$")), version + ": " + path)
+		DirAccess.remove_absolute(store.archive_path(version))
+		_clean(store.path)
+		store.free()
+
+
+func test_tampering() -> void:
+	var store: Node = StoreScript.new()
+	store.path = "user://test_tamper.json"
+	_clean(store.path)
+	store.set_pin("4711")
+	store.model.add_entry("Geheim")
+	store.model.add_entry("Zwei", false, [1])
+	store.save()
+	var original := FileAccess.get_file_as_string(store.path)
+	var foreign: Dictionary = Obfuscation.seal({"pin": Passwords.create("0000")})
+	var attacks := {
+		"nothing": func(_d: Dictionary) -> void: pass,
+		"PIN emptied": func(d: Dictionary) -> void: d.pin = {},
+		"PIN deleted": func(d: Dictionary) -> void: d.erase("pin"),
+		"PIN of another game": func(d: Dictionary) -> void: d.pin = foreign.pin,
+		"PIN in clear": func(d: Dictionary) -> void: d.pin = Passwords.create("0000"),
+		"signature deleted": func(d: Dictionary) -> void: d.erase("signature"),
+		"disguised as version 2": func(d: Dictionary) -> void:
+			d.version = "2.0.0"
+			d.pin = {}
+			d.settings.obfuscate = false
+			d.erase("signature"),
+	}
+	for attack: String in attacks:
+		var data: Dictionary = JSON.parse_string(original)
+		attacks[attack].call(data)
+		_clean(store.path)
+		FileAccess.open(store.path, FileAccess.WRITE).store_string(JSON.stringify(data))
+		var victim: Node = StoreScript.new()
+		victim.path = store.path
+		victim.load_all()
+		if attack == "nothing":
+			check(victim.model.entries.size() == 2 and victim.check_pin("4711"), "untouched file loads")
+		else:
+			check(victim.model.entries.is_empty() and FileAccess.file_exists(store.path + ".damaged"), "refused: " + attack)
+			# With the usual backup nothing is lost, and the PIN is back.
+			_clean(store.path)
+			FileAccess.open(store.path, FileAccess.WRITE).store_string(JSON.stringify(data))
+			FileAccess.open(store.path + ".bak", FileAccess.WRITE).store_string(original)
+			victim.load_all()
+			check(victim.model.entries.size() == 2 and victim.check_pin("4711"), "backup used: " + attack)
+		victim.free()
+
+	# A protected export stays obfuscated in a game that does not obfuscate.
+	var file := "user://test_tamper_export.json"
+	store.export_file(file)
+	var other: Node = StoreScript.new()
+	other.path = store.path
+	other.obfuscate = false
+	other.import_data(other.read_export(file)[1], true)
+	check(other.obfuscate and other.check_pin("4711"), "import keeps the protection")
+	check(not FileAccess.get_file_as_string(store.path).contains("Geheim"), "nothing readable on the disk")
+	DirAccess.remove_absolute(file)
+	_clean(store.path)
+	store.free()
+	other.free()
 
 
 func test_semver() -> void:
@@ -332,7 +440,10 @@ func test_saves_of_other_versions_are_protected() -> void:
 	store.blocked = false
 	store.load_all()
 	check(store.save(), "saved in the current version")
-	check(FileAccess.get_file_as_string(store.archive_path("1.0.0-beta.1")) == other, "original archived")
+	var archived: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(store.archive_path("1.0.0-beta.1")))
+	var expected: Dictionary = JSON.parse_string(other)
+	expected.pin = {}
+	check(archived == expected, "original archived, without its weak PIN hash")
 	check(FileAccess.get_file_as_string(store.path).contains('"version": "%s"' % Migrations.current_version()), "new version")
 	DirAccess.remove_absolute(store.archive_path("1.0.0-beta.1"))
 	_clean(store.path)

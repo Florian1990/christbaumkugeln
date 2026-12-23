@@ -14,7 +14,8 @@ godot --headless --path . --export-release Linux dist/linux/christbaumkugeln.x86
 godot --headless --path . --export-release Windows dist/windows/Christbaumkugeln.exe
 test -s dist/linux/christbaumkugeln.x86_64 && test -s dist/windows/Christbaumkugeln.exe
 for platform in linux windows; do
-  cp assets/fonts/LICENSE-*.txt "dist/$platform/"
+  test -s "$(ls dist/$platform/*argon2*)"
+  cp addons/argon2/LICENSE-argon2.txt assets/fonts/LICENSE-*.txt "dist/$platform/"
   zip="$PWD/dist/christbaumkugeln-$version-$platform.zip"
   rm -f "$zip"
   (cd "dist/$platform" && zip -q9r "$zip" .)
