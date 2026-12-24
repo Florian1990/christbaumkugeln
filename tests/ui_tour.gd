@@ -296,6 +296,30 @@ func friend() -> void:
 	await wait(1)
 	await shot("40_full_tree")
 
+	# Texts of every length in the list.
+	model.entries[0].text = "Kurz."
+	model.entries[1].text = "Ein Text, der nicht in zwei Zeilen passt. ".repeat(3)
+	await press("pen")
+	await press("pen")
+	await wait()
+	var texts := main.find_children("*", "Label", true, false).filter(
+		func(l: Label) -> bool: return l.text in [model.entries[0].text, model.entries[1].text, model.entries[2].text])
+	var areas := texts.slice(0, 3).map(func(l: Label) -> ScrollContainer: return l.get_parent().get_parent())
+	check(areas[0].size.y < areas[1].size.y and areas[1].size.y < areas[2].size.y, "boxes grow with the text")
+	check(areas[1].size.y >= texts[1].size.y and areas[2].size.y < 400, "but not without limit")
+	for pressed: bool in [true, false]:
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+		wheel.pressed = pressed
+		wheel.position = get_viewport().get_screen_transform() * areas[2].get_global_rect().get_center()
+		wheel.global_position = wheel.position
+		Input.parse_input_event(wheel)
+	await wait()
+	check(areas[2].scroll_vertical > 0, "long texts can be scrolled")
+	await shot("40b_text_lengths")
+	await press("close")
+	await press("close")
+
 	var card := TextCard.new({"ornament": 5, "text": "Ein ziemlich langer Text. ".repeat(70)})
 	main.open(card)
 	await wait()
