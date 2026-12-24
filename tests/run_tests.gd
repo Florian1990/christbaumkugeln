@@ -55,7 +55,7 @@ func test_as_many_ornaments_as_texts() -> void:
 	check(seen.size() == 5, "every text exactly once")
 	check(model.candidates().is_empty(), "nothing left")
 	check(model.draw(0, DAY).is_empty(), "drawing from an empty tree is harmless")
-	check(model.logbook.size() == 5, "logbook complete")
+	check(model.drawn_count() == 5, "all counted")
 
 
 func test_more_texts_than_places() -> void:
@@ -150,45 +150,75 @@ func test_editing_during_the_season() -> void:
 	for slot: int in before:
 		check(model.tree[slot] == before[slot], "others keep their place")
 	model.reset_progress()
-	check(model.tree.size() == 6 and model.logbook.size() == 1, "reset keeps the logbook")
-	model.reset_progress(true)
-	check(model.tree.size() == 6 and model.logbook.is_empty(), "unless it is to be emptied")
+	check(model.tree.size() == 6 and model.drawn_count() == 0, "reset")
 
 
-func test_daily_hint() -> void:
-	var model := make(3)
-	check(not model.drew_on(DAY), "nothing drawn yet")
-	draw_any(model)
-	check(model.drew_on("2026-12-01T23:59:59"), "same day")
-	check(not model.drew_on("2026-12-02T00:00:01"), "next day")
+func test_shelf() -> void:
+	var shelf := Shelf.new()
+	check(shelf.active().tree.is_empty() and shelf.draw(0, DAY).is_empty(), "no boxes, nothing to draw")
+	var one := make(3)
+	var two := make(4)
+	one.name = "Rätsel"
+	two.name = "Rätsel"
+	shelf.add(one)
+	shelf.add(two)
+	check(one.id == 1 and two.id == 2 and two.name == "Rätsel (2)", "boxes can be told apart")
+	shelf.rename(two, "Rätsel")
+	check(two.name == "Rätsel (2)", "also after renaming")
+	shelf.rename(two, "Neu")
+	check(shelf.active() == one, "the first box is on the tree")
+	check(not shelf.drew_on(DAY), "nothing drawn yet")
+	shelf.draw(one.tree.keys()[0], DAY)
+	check(shelf.drew_on("2026-12-01T23:59:59") and not shelf.drew_on("2026-12-02T00:00:01"), "drawn today")
+	shelf.select(99)
+	check(shelf.active() == one, "unknown box")
+	shelf.select(2)
+	check(shelf.active() == two and shelf.drew_on(DAY), "the daily hint does not depend on the box")
+	shelf.draw(two.tree.keys()[0], DAY)
+	check(one.drawn_count() == 1 and two.drawn_count() == 1, "every box has its own progress")
+	check(shelf.logbook.map(func(r: Dictionary) -> int: return r.box) == [1, 2], "one logbook for all")
+
+	var copy := Shelf.new()
+	copy.from_dict(JSON.parse_string(JSON.stringify(shelf.to_dict())))
+	check(copy.to_dict() == shelf.to_dict() and copy.active().name == "Neu", "survives saving")
+	copy.from_dict({"boxes": [1, {}, {"id": 5.0}, {"id": 5.0, "name": "x"}], "active": 9.0, "logbook": [1, {}]})
+	check(copy.boxes.size() == 1 and copy.active_id == 5 and copy.logbook.is_empty(), "broken parts skipped")
+
+	shelf.reset(1, false)
+	check(one.drawn_count() == 0 and one.tree.size() == 3 and shelf.logbook.size() == 2, "reset keeps the logbook")
+	shelf.reset(1, true)
+	check(shelf.logbook.size() == 1 and shelf.logbook[0].box == 2, "or empties it for this box only")
+	shelf.remove(2)
+	check(shelf.active() == one and shelf.logbook.size() == 1, "deleting keeps the logbook")
+	shelf.remove(1)
+	shelf.add(make(1))
+	check(shelf.boxes[0].id == 3 and shelf.active_id == 3, "ids are not used again")
 
 
 func test_export_and_import() -> void:
 	var model := make(3, CalendarModel.DEPENDENCIES)
+	model.name = "Kiste"
 	model.entries[1].returns = true
 	model.entries[0].text = "Zeile 1\n„Grüße“ \"&\" 🎄"
 	model.set_requires(1, [3])
+	model.draw(0, DAY)
 	var data: Variant = JSON.parse_string(JSON.stringify(model.export_texts()))
-	var other := make(2)
-	draw_any(other)
-	check(other.import_texts(data, false) == 3 and other.entries.size() == 5, "appended")
-	check(other.mode == CalendarModel.RANDOM, "appending keeps the mode")
-	check(other.entries[2].requires == [other.entries[4].id], "prerequisites follow the new ids")
-	check(other.import_texts(data, true) == 3 and other.entries.size() == 3, "replaced")
+	var other := CalendarModel.from_export(data)
 	check(other.export_texts() == model.export_texts(), "identical content")
-	check(other.tree.size() == 3 and other.logbook.size() == 1, "fresh tree, old logbook")
+	check(other.tree.size() == 3 and other.drawn_count() == 0, "without the progress")
 	for junk: Variant in [null, [], {}, {"texts": 1}, {"texts": [1]}, {"texts": [{"text": 1}]}]:
-		check(other.import_texts(junk, true) == -1 and other.entries.size() == 3, "junk refused")
+		check(CalendarModel.from_export(junk) == null, "junk refused")
 
 
 func test_persistence() -> void:
 	var store: Node = StoreScript.new()
 	store.path = "user://test_save.json"
 	_clean(store.path)
+	var box := make(0, CalendarModel.DEPENDENCIES)
 	for i in 30:
-		store.model.add_entry("T%d" % i, i == 4, [1])
-	store.model.mode = CalendarModel.DEPENDENCIES
-	store.model.draw(2, DAY)
+		box.add_entry("T%d" % i, i == 4, [1])
+	store.shelf.add(box)
+	store.shelf.draw(2, DAY)
 	store.set_pin("0815")
 	store.settings.music = 0.25
 	check(store.save(), "saved")
@@ -196,7 +226,7 @@ func test_persistence() -> void:
 	var again: Node = StoreScript.new()
 	again.path = store.path
 	again.load_all()
-	check(again.model.to_dict() == store.model.to_dict(), "identical after loading")
+	check(again.shelf.to_dict() == store.shelf.to_dict(), "identical after loading")
 	check(again.settings == store.settings, "settings kept")
 	check(again.check_pin("0815") and not again.check_pin("1234") and not again.check_pin(""), "PIN kept")
 	check(not FileAccess.get_file_as_string(store.path).contains("0815"), "PIN not in clear text")
@@ -206,20 +236,75 @@ func test_persistence() -> void:
 	var rescued: Node = StoreScript.new()
 	rescued.path = store.path
 	rescued.load_all()
-	check(rescued.model.entries.size() == 30, "backup used when the file is damaged")
+	check(rescued.shelf.active().entries.size() == 30, "backup used when the file is damaged")
 	check(FileAccess.file_exists(store.path + ".damaged"), "damaged file kept")
 
 	var file := "user://test_export.json"
-	check(store.export_file(file), "exported")
-	var fresh: Node = StoreScript.new()
-	fresh.path = store.path
-	check(fresh.import_data(fresh.read_export(file)[1], true), "PIN travels with the texts")
-	check(fresh.has_pin() and fresh.check_pin("0815"), "and protects them")
-	check(fresh.read_export(store.path)[0] == Migrations.Result.INVALID, "a save is not an export")
+	check(store.export_file(file, store.shelf.boxes), "exported")
+	check(store.read_export(store.path)[0] == Migrations.Result.INVALID, "a save is not an export")
+	store.add_boxes(store.read_export(file)[1])
+	check(store.shelf.boxes.size() == 2 and store.shelf.active_id == 1, "import makes a new box")
+	check(store.shelf.boxes[1].pin.is_empty() and store.shelf.boxes[1].name == "test_export", "which is our own")
 	_clean(store.path)
 	DirAccess.remove_absolute(file)
-	for node: Node in [store, again, rescued, fresh]:
+	for node: Node in [store, again, rescued]:
 		node.free()
+
+
+## Boxes from somebody else stay locked without a PIN for the device.
+func test_gifts() -> void:
+	var file := "user://test_gift.json"
+	var giver: Node = StoreScript.new()
+	giver.path = "user://test_giver.json"
+	giver.set_pin("4711")
+	for title: String in ["A", "B"]:
+		var box := make(3)
+		box.name = title
+		giver.shelf.add(box)
+	giver.export_file(file, giver.shelf.boxes)
+	check(not FileAccess.get_file_as_string(file).contains("4711"), "PIN not in clear text")
+
+	var friend: Node = StoreScript.new()
+	friend.path = "user://test_friend.json"
+	_clean(friend.path)
+	check(friend.should_offer_pin(), "first box")
+	friend.add_boxes(friend.read_export(file)[1])
+	var gift: CalendarModel = friend.shelf.boxes[0]
+	check(friend.shelf.boxes.size() == 2 and gift.name == "A" and gift.pin == giver.pin, "locked by the giver")
+	check(not friend.has_pin() and friend.is_sealed() and friend.should_offer_pin(), "own device stays open")
+	check(friend.shelf.draw(0, DAY).has("text"), "but can be played")
+	var saved := FileAccess.get_file_as_string(friend.path)
+	check(not saved.contains("T1") and not saved.contains('"A"'), "texts and names sealed")
+	check(not friend.unlock("0815", gift) and friend.unlock("4711", gift), "opens with the PIN of the giver")
+	check(gift.pin == giver.pin, "and stays locked")
+
+	friend.set_pin("0815")
+	check(not friend.unlock("0815", gift) and friend.unlock("4711", gift) and gift.pin.is_empty(), "own PIN takes over")
+	check(friend.export_file(file, friend.shelf.boxes), "passed on")
+	var read: Array = giver.read_export(file)[1]
+	check(read[0].pin == friend.pin and read[1].pin == giver.pin, "every box with its own PIN")
+	friend.remove_pin()
+	check(friend.is_sealed(), "the other box is still locked")
+	friend.shelf.remove(2)
+	friend.save_twice()
+	for path: String in [friend.path, friend.path + ".bak"]:
+		check(FileAccess.get_file_as_string(path).contains("T1"), "nothing locked, nothing sealed")
+	friend.set_pin("0815")
+	friend.save_twice()
+	for path: String in [friend.path, friend.path + ".bak"]:
+		check(not FileAccess.get_file_as_string(path).contains("T1"), "sealed with a PIN: " + path)
+
+	friend.pin = {}
+	friend.export_file(file, friend.shelf.boxes)
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
+	for bad: Variant in [{"hash": "x"}, "x", 5]:
+		data.boxes[0].pin = bad
+		FileAccess.open(file, FileAccess.WRITE).store_string(JSON.stringify(data))
+		check(friend.read_export(file)[0] == Migrations.Result.INVALID, "protection is never dropped: %s" % [bad])
+	DirAccess.remove_absolute(file)
+	_clean(friend.path)
+	giver.free()
+	friend.free()
 
 
 ## Real files of every released major version must stay readable for ever.
@@ -232,14 +317,19 @@ func test_files_of_all_versions() -> void:
 		_clean(store.path)
 		DirAccess.copy_absolute(FIXTURES + version + "/save.json", store.path)
 		store.load_all()
-		var model: CalendarModel = store.model
+		var model: CalendarModel = store.shelf.active()
 		check(not store.blocked and model.entries.size() == 4, version + ": save loads")
 		check(model.mode == CalendarModel.DEPENDENCIES and model.entries[0].requires == [3], version + ": rules")
-		check(model.logbook.size() == 2 and model.logbook[1].text == "Zwei „Grüße“", version + ": logbook")
+		check(store.shelf.logbook.size() == 2 and store.shelf.logbook[1].box == 1 and store.shelf.logbook[1].text == "Zwei „Grüße“", version + ": logbook")
 		check(model.entries[1].returns and model.was_drawn(2) and model.tree.size() == 3, version + ": tree")
 		check(store.check_pin("4711") and not store.check_pin("1"), version + ": PIN")
 		check(store.settings == {"language": "de", "music": 0.25, "sound": 0.75}, version + ": settings")
-		check(store.obfuscate, version + ": obfuscated from now on")
+		var with_boxes := Migrations.major(version) >= 4
+		check(store.shelf.boxes.size() == (2 if with_boxes else 1) and model.pin.is_empty(), version + ": boxes")
+		if with_boxes:
+			var gift: CalendarModel = store.shelf.boxes[1]
+			check(model.name == "Rätsel für Anna" and gift.name == "Von Oma", version + ": names")
+			check(Passwords.verify(gift.pin, "0815") and gift.entries[0].text == "Hallo", version + ": gift")
 
 		for file in DirAccess.get_files_at(FIXTURES + version):
 			if not file.begins_with("texts"):
@@ -249,11 +339,16 @@ func test_files_of_all_versions() -> void:
 			check(read[0] == Migrations.Result.OK, name + ": loads")
 			if read[0] != Migrations.Result.OK:
 				continue
-			check(Passwords.verify(read[1].pin, "4711"), name + ": PIN")
-			store.import_data(read[1], true)
-			check(store.model.export_texts() == EXPORTED, "%s: content: %s" % [name, store.model.export_texts()])
+			var box: CalendarModel = read[1][0]
+			var title: String = "Rätsel für Anna" if with_boxes else file.get_basename()
+			var open := with_boxes and file == "texts-plain.json"
+			check(box.pin.is_empty() if open else Passwords.verify(box.pin, "4711"), name + ": PIN")
+			var expected := EXPORTED.merged({"name": title})
+			check(box.export_texts() == expected, "%s: content: %s" % [name, box.export_texts()])
+			check(read[1].size() == (2 if with_boxes and not open else 1), name + ": boxes")
 		_clean(store.path)
-		DirAccess.remove_absolute(store.archive_path(version))
+		if FileAccess.file_exists(store.archive_path(version)):
+			DirAccess.remove_absolute(store.archive_path(version))
 		store.free()
 	for number in range(1, Migrations.major(Migrations.current_version()) + 1):
 		check(covered.has(number), "example files for version %d in %s" % [number, FIXTURES])
@@ -267,13 +362,12 @@ func test_export_format_has_example_files() -> void:
 		if SemVer.is_update(version, newest):
 			newest = version
 	var store: Node = StoreScript.new()
-	store.model.add_entry("Eins")
-	store.model.add_entry("Zwei", true, [1])
-	store.pin = Passwords.create("4711")
+	var box := make(1)
+	box.add_entry("Zwei", true, [1])
 	var file := "user://test_format.json"
 	for example: String in ["texts.json", "texts-plain.json"]:
-		store.obfuscate = example == "texts.json"
-		check(store.export_file(file), "exported")
+		store.pin = Passwords.create("4711") if example == "texts.json" else {}
+		check(store.export_file(file, [box]), "exported")
 		var now := _shape(JSON.parse_string(FileAccess.get_file_as_string(file)))
 		var then := _shape(JSON.parse_string(FileAccess.get_file_as_string(FIXTURES + newest + "/" + example)))
 		check(now == then, "exports differ from %s/%s, see docs/VERSIONING.md: %s" % [newest, example, now])
@@ -301,7 +395,8 @@ func _shape(value: Variant) -> String:
 func test_files_made_by_hand() -> void:
 	var store: Node = StoreScript.new()
 	var read: Array = store.read_export("res://examples/christbaum-texte.json")
-	check(read[0] == Migrations.Result.OK and store.model.import_texts(read[1], true) == 12, "example")
+	check(read[0] == Migrations.Result.OK and read[1][0].entries.size() == 12, "example")
+	check(read[1][0].name == "christbaum-texte", "named after the file")
 
 	# The skill for agents, see .claude/skills/christbaum-export. Needs python3.
 	var script := ProjectSettings.globalize_path("res://.claude/skills/christbaum-export/scripts/make_export.py")
@@ -312,13 +407,17 @@ func test_files_made_by_hand() -> void:
 		return OS.execute("python3", [script, "--force", draft, file])
 	check(run.call(EXPORTED) == 0, "skill writes a file")
 	read = store.read_export(file)
-	check(read[0] == Migrations.Result.OK and store.model.import_texts(read[1], true) == 4, "which can be imported")
-	check(store.model.export_texts() == EXPORTED, "with the same content")
+	check(read[0] == Migrations.Result.OK, "which can be imported")
+	check(read[1][0].export_texts() == EXPORTED.merged({"name": "test_skill"}), "with the same content")
+	check(store.export_file(draft, read[1]), "exported by the game")
+	check(OS.execute("python3", [script, "--force", draft, file]) == 0, "which is a draft again")
+	check(store.read_export(file)[1][0].export_texts() == EXPORTED.merged({"name": "test_skill"}), "with the same content")
 	check(run.call({"texts": [{"text": "a"}]}) == 0 and store.read_export(file)[0] == Migrations.Result.OK, "defaults")
 	DirAccess.remove_absolute(file)
 	for bad: Variant in [[], {"texts": []}, {"texts": [{"text": " "}]}, {"texts": [{"text": "a"}], "mode": "x"},
 			{"texts": [{"text": "a", "requires": [2]}]}, {"texts": [{"text": "a", "requires": [0]}]},
 			{"texts": [{"text": "a", "require": []}]}, {"texts": [{"text": {"sealed": "x"}}]},
+			{"boxes": []}, {"boxes": [EXPORTED, EXPORTED]}, {"boxes": [EXPORTED.merged({"pin": {"hash": "x"}})]},
 			{"texts": [{"text": "a", "requires": [2]}, {"text": "b", "requires": [1]}]}]:
 		check(run.call(bad) != 0 and not FileAccess.file_exists(file), "skill refuses: %s" % [bad])
 	DirAccess.remove_absolute(draft)
@@ -330,30 +429,36 @@ func test_obfuscation() -> void:
 	store.path = "user://test_sealed.json"
 	var file := "user://test_sealed_export.json"
 	_clean(store.path)
-	store.model.add_entry("Geheim „Grüße“ 🎄\nZeile 2")
-	store.model.add_entry("Geheim 2", false, [1])
-	store.model.add_entry('{"sealed": "Geheim, sieht nur so aus"}')
-	store.set_pin("0815")
-	store.model.draw(0, DAY)
-	var before: Dictionary = store.model.to_dict().duplicate(true)
-	check(store.obfuscate, "on by default")
+	var box := make(0)
+	box.name = "Geheimer Name"
+	box.add_entry("Geheim „Grüße“ 🎄\nZeile 2")
+	box.add_entry("Geheim 2", false, [1])
+	box.add_entry('{"sealed": "Geheim, sieht nur so aus"}')
+	store.shelf.add(box)
+	store.shelf.draw(0, DAY)
+	var before: Dictionary = store.shelf.to_dict().duplicate(true)
 	for sealed: bool in [true, false, true]:
-		store.set_obfuscate(sealed)
-		check(store.export_file(file), "exported")
-		check(store.model.to_dict() == before, "saving leaves the game alone")
+		if sealed:
+			store.set_pin("0815")
+			store.save_twice()
+		else:
+			store.remove_pin()
+		check(store.export_file(file, [box]), "exported")
+		check(store.shelf.to_dict() == before, "saving leaves the game alone")
 		for path: String in [store.path, store.path + ".bak", file]:
 			var content := FileAccess.get_file_as_string(path)
 			check(content.contains("Geheim") != sealed, "%s sealed: %s" % [path, sealed])
 			var raw: Dictionary = JSON.parse_string(content)
-			var second: Dictionary = raw.texts[1] if raw.kind == "texts" else raw.calendar.entries[1]
+			var item: Dictionary = raw.boxes[0] if raw.kind == "texts" else raw.shelf.boxes[0]
+			var second: Dictionary = item.texts[1] if raw.kind == "texts" else item.entries[1]
 			check((second.requires is Dictionary) == sealed, "prerequisites sealed: %s" % sealed)
-			check(raw.pin.has("hash") != sealed and raw.pin.has("sealed") == sealed, "PIN sealed: %s" % sealed)
+			check(item.pin.has("sealed") == sealed and item.pin.has("hash") == false, "PIN sealed: %s" % sealed)
 			check(raw.version == Migrations.current_version(), "version stays readable")
 		var again: Node = StoreScript.new()
 		again.path = store.path
 		again.load_all()
-		check(again.model.to_dict() == before and again.obfuscate == sealed, "loads again")
-		check(again.check_pin("0815") and not again.check_pin("1"), "PIN still works")
+		check(again.shelf.to_dict() == before and again.is_sealed() == sealed, "loads again")
+		check(again.check_pin("0815") == sealed and not again.check_pin("1"), "PIN still works")
 		check(again.read_export(file)[0] == Migrations.Result.OK, "export readable")
 		again.free()
 
@@ -388,12 +493,10 @@ func test_passwords() -> void:
 	check(store.pin.has("sha256_salt") and not store.check_pin("0000") and store.pin.has("sha256_salt"), "old PIN, wrong")
 	check(store.check_pin("4711") and not store.pin.has("sha256_salt") and store.check_pin("4711"), "old PIN, renewed")
 	store.remove_pin()
-	check(store.has_pin(), "PIN stays while files are obfuscated")
-	store.set_obfuscate(false)
-	store.remove_pin()
 	check(not store.has_pin(), "PIN removed")
-	store.obfuscate = true
-	check(not store.export_file("user://never.json"), "no obfuscated export without PIN")
+	var gift := CalendarModel.new()
+	gift.pin = Passwords.from_sha256({"salt": "ab", "hash": "ab4711".sha256_text()})
+	check(store.unlock("4711", gift) and gift.pin and not gift.pin.has("sha256_salt"), "old PIN of a box, renewed")
 	_clean(store.path)
 	store.free()
 
@@ -419,8 +522,13 @@ func test_tampering() -> void:
 	store.path = "user://test_tamper.json"
 	_clean(store.path)
 	store.set_pin("4711")
-	store.model.add_entry("Geheim")
-	store.model.add_entry("Zwei", false, [1])
+	var box := make(0)
+	box.add_entry("Geheim")
+	box.add_entry("Zwei", false, [1])
+	store.shelf.add(box)
+	var gift := make(1)
+	gift.pin = Passwords.create("1234")
+	store.shelf.add(gift)
 	store.save()
 	var original := FileAccess.get_file_as_string(store.path)
 	var foreign: Dictionary = Obfuscation.seal({"pin": Passwords.create("0000")})
@@ -430,11 +538,17 @@ func test_tampering() -> void:
 		"PIN deleted": func(d: Dictionary) -> void: d.erase("pin"),
 		"PIN of another game": func(d: Dictionary) -> void: d.pin = foreign.pin,
 		"PIN in clear": func(d: Dictionary) -> void: d.pin = Passwords.create("0000"),
+		"PIN renamed": func(d: Dictionary) -> void:
+			d.pinx = d.pin
+			d.erase("pin"),
+		"PIN of a box deleted": func(d: Dictionary) -> void: d.shelf.boxes[1].erase("pin"),
+		"PIN of a box emptied": func(d: Dictionary) -> void: d.shelf.boxes[1].pin = d.shelf.boxes[0].pin,
+		"boxes swapped": func(d: Dictionary) -> void: d.shelf.boxes.reverse(),
+		"disguised as version 3": func(d: Dictionary) -> void: d.version = "3.3.0",
 		"signature deleted": func(d: Dictionary) -> void: d.erase("signature"),
 		"disguised as version 2": func(d: Dictionary) -> void:
 			d.version = "2.0.0"
 			d.pin = {}
-			d.settings.obfuscate = false
 			d.erase("signature"),
 	}
 	for attack: String in attacks:
@@ -446,30 +560,29 @@ func test_tampering() -> void:
 		victim.path = store.path
 		victim.load_all()
 		if attack == "nothing":
-			check(victim.model.entries.size() == 2 and victim.check_pin("4711"), "untouched file loads")
+			check(victim.shelf.active().entries.size() == 2 and victim.check_pin("4711"), "untouched file loads")
 		else:
-			check(victim.model.entries.is_empty() and FileAccess.file_exists(store.path + ".damaged"), "refused: " + attack)
+			check(victim.shelf.boxes.is_empty() and FileAccess.file_exists(store.path + ".damaged"), "refused: " + attack)
 			# With the usual backup nothing is lost, and the PIN is back.
 			_clean(store.path)
 			FileAccess.open(store.path, FileAccess.WRITE).store_string(JSON.stringify(data))
 			FileAccess.open(store.path + ".bak", FileAccess.WRITE).store_string(original)
 			victim.load_all()
-			check(victim.model.entries.size() == 2 and victim.check_pin("4711"), "backup used: " + attack)
+			check(victim.shelf.active().entries.size() == 2 and victim.check_pin("4711"), "backup used: " + attack)
 		victim.free()
 
-	# A protected export stays obfuscated in a game that does not obfuscate.
-	var file := "user://test_tamper_export.json"
-	store.export_file(file)
-	var other: Node = StoreScript.new()
-	other.path = store.path
-	other.obfuscate = false
-	other.import_data(other.read_export(file)[1], true)
-	check(other.obfuscate and other.check_pin("4711"), "import keeps the protection")
-	check(not FileAccess.get_file_as_string(store.path).contains("Geheim"), "nothing readable on the disk")
-	DirAccess.remove_absolute(file)
 	_clean(store.path)
 	store.free()
-	other.free()
+
+
+func test_all_captions_exist() -> void:
+	var texts: Dictionary = load("res://scripts/i18n.gd").TEXTS
+	var pattern := RegEx.create_from_string('"([A-Z]{2,}(?:_[A-Z]+)*)"')
+	for folder: String in ["res://scripts/", "res://scripts/ui/"]:
+		for file in DirAccess.get_files_at(folder):
+			if file.ends_with(".gd") and not file in ["i18n.gd", "updater.gd"]:
+				for found in pattern.search_all(FileAccess.get_file_as_string(folder + file)):
+					check(texts.has(found.get_string(1)), "%s: %s" % [file, found.get_string(1)])
 
 
 func test_semver() -> void:
@@ -508,6 +621,15 @@ func test_migration_steps() -> void:
 			{"kind": "save", "version": "x"}]:
 		check(Migrations.migrate(bad, "save", "3.1.0") == Migrations.Result.INVALID, "invalid: %s" % [bad])
 	Migrations.steps = real
+
+
+func test_empty_save_of_version_3() -> void:
+	var data: Variant = JSON.parse_string('''{"kind": "save", "version": "3.3.0", "pin": {}, "settings": {},
+		"calendar": {"entries": [], "logbook": [{"date": "2026-12-01T08:00:00", "text": "alt"}]}}''')
+	check(Migrations.migrate(data, "save") == Migrations.Result.OK, "migrated")
+	var shelf := Shelf.new()
+	shelf.from_dict(data.shelf)
+	check(shelf.boxes.is_empty() and shelf.logbook.size() == 1, "no box without texts, but the logbook")
 
 
 func test_saves_of_other_versions_are_protected() -> void:

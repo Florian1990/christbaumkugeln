@@ -1,27 +1,29 @@
 extends Node
 ## Plays the game with real mouse clicks and saves a screenshot of every step.
 ## Run with: tools/ui_tour.sh [folder]  (uses a throwaway save file)
+## The environment variable PART chooses what to play: "leader" or "friend".
 
 const Main := preload("res://scenes/main.tscn")
 
 var main: Control
 var folder := "user://"
+var part := ""
 var failed := 0
 
 
 func _ready() -> void:
 	folder = OS.get_environment("SHOTS")
-	Store.path = "user://tour.json"
-	Store.model = CalendarModel.new()
+	part = OS.get_environment("PART")
+	Store.path = "user://tour_%s.json" % part
+	Store.shelf = Shelf.new()
 	Store.pin = {}
 	Store.settings = {"language": "de", "music": 0.0, "sound": 0.5}
-	Store.obfuscate = true
 	main = Main.instantiate()
 	add_child(main)
 	await get_tree().process_frame
 	get_window().size = Vector2i(864, 1152)
-	await run()
-	print("UI tour finished, %d failed" % failed)
+	await call(part)
+	print("UI tour %s finished, %d failed" % [part, failed])
 	get_tree().quit(1 if failed else 0)
 
 
@@ -97,154 +99,221 @@ func key(code: Key) -> void:
 	await wait(0.1)
 
 
-func run() -> void:
-	var model: CalendarModel = Store.model
-	await shot("01_empty")
+## The visible tabs, those of the topmost sheet.
+func open_tab(index: int) -> void:
+	await wait(0.3)
+	var bar: TabBar = main.find_children("*", "TabContainer", true, false)[-1].get_tab_bar()
+	await click(bar.global_position + bar.get_tab_rect(index).get_center())
 
+
+func sample(title: String) -> CalendarModel:
+	var box := CalendarModel.from_export(JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("SAMPLE"))))
+	box.name = title
+	return box
+
+
+func shows(text: String) -> bool:
+	return main.find_children("*", "Label", true, false).any(
+		func(l: Label) -> bool: return l.is_visible_in_tree() and l.text.contains(text))
+
+
+func enter(code: String) -> void:
+	await wait(0.3)
+	await write(code)
+	await key(KEY_ENTER)
+	await wait(0.6)
+
+
+## Somebody prepares boxes for a player who uses the same device.
+func leader() -> void:
+	await shot("01_empty")
 	await press("WELCOME_BUTTON")
-	await shot("01b_protect")
+	await shot("02_no_boxes")
+	await press("BOX_NEW")
+	await shot("03_protect")
 	await press("PIN_SET")
 	await write("4711")
 	await key(KEY_TAB)
 	await write("4711")
-	await shot("11_pin")
+	await shot("04_pin")
 	await press("OK")
-	check(Store.has_pin(), "PIN set")
+	check(Store.has_pin() and Store.shelf.boxes.size() == 1, "PIN set, box made")
+	var model := Store.shelf.active()
 	await press("TEXT_ADD")
 	await write("Hallo Welt")
-	await shot("02_new_text")
+	await shot("05_new_text")
 	await press("SAVE")
 	check(model.entries.size() == 1 and model.entries[0].text == "Hallo Welt", "text added")
+	var field: LineEdit = main.find_children("*", "LineEdit", true, false)[-1]
+	await click(field.get_global_rect().get_center())
+	await key(KEY_END)
+	await write(" fuer Anna")
+	await key(KEY_ENTER)
+	check(model.name == "Kiste 1 fuer Anna", "renamed: " + model.name)
+	await open_tab(1)
+	await press("ORDER_DEPENDENCIES")
+	check(model.mode == CalendarModel.DEPENDENCIES, "mode chosen")
+	await shot("06_rules")
+	await press("close")
 
-	var sample: Variant = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("SAMPLE")))
-	model.import_texts(sample, false)
+	Store.shelf.add(sample("Rätsel im Advent"))
+	model = Store.shelf.boxes[1]
+	await open_tab(1)
+	await shot("07_protection")
+	await open_tab(0)
+	await key(KEY_ESCAPE)
+	await press("pen")
+	await enter("1111")
+	check(main.find_children("*", "TabContainer", true, false).is_empty(), "wrong PIN refused")
+	await shot("08_pin_wrong")
+	await enter("4711")
+	await press("HANG")
+	check(Store.shelf.active() == model, "other box on the tree")
+	await shot("09_boxes")
+	await press("pen")
+	await shot("10_texts")
+	await press("pen")
+	await shot("11_dependencies")
+	await key(KEY_ESCAPE)
+	await press("close")
 	await press("close")
 	await wait(1)
-	check(model.tree.size() == model.entries.size(), "an ornament for every text")
-	await shot("03_tree")
+	check(model.tree.size() == 12 and not shows("Rätsel"), "an ornament for every text, but no name")
+	await shot("12_tree")
 
 	await click_slot(0)
-	check(model.logbook.size() == 1, "click takes the ornament")
+	check(Store.shelf.logbook.size() == 1, "click takes the ornament")
 	await wait(0.35)
-	await shot("04_flying")
+	await shot("13_flying")
 	await wait(1)
-	await shot("05_card")
+	await shot("14_card")
 	await press("CLOSE")
 
 	await click_slot(1)
-	check(model.logbook.size() == 1, "second one on the same day asks first")
-	await shot("06_today")
+	check(Store.shelf.logbook.size() == 1, "second one on the same day asks first")
+	await shot("15_today")
 	await press("TODAY_WAIT")
-	check(model.logbook.size() == 1, "waiting takes nothing")
+	check(Store.shelf.logbook.size() == 1, "waiting takes nothing")
 	await click_slot(1)
 	await press("TODAY_TAKE")
 	await wait(1.4)
-	check(model.logbook.size() == 2, "taken anyway")
+	check(Store.shelf.logbook.size() == 2, "taken anyway")
 	await key(KEY_ESCAPE)
 	await wait()
 	check(main.overlays.get_child_count() == 0, "Escape closes the card")
 
 	await press("book")
-	await shot("07_logbook")
+	await shot("16_logbook")
 	await press("close")
 
 	await press("sliders")
-	await shot("08_settings")
+	await shot("17_settings")
 	await press("English")
-	await shot("09_settings_en")
+	await shot("18_settings_en")
 	await press("Deutsch")
 	await press("close")
 
 	await press("pen")
-	await write("1111")
-	await key(KEY_ENTER)
-	check(main.find_children("*", "TabContainer", true, false).is_empty(), "wrong PIN refused")
-	await shot("14_pin_wrong")
-	await write("4711")
-	await key(KEY_ENTER)
-	await wait()
-	var tabs: TabContainer = main.find_children("*", "TabContainer", true, false)[0]
-	await click(tabs.get_tab_bar().global_position + tabs.get_tab_bar().get_tab_rect(1).get_center())
-	await press("ORDER_DEPENDENCIES")
-	check(model.mode == CalendarModel.DEPENDENCIES, "mode chosen")
-	await shot("10_rules")
-	await press("OBFUSCATE_OPTION")
-	check(Store.obfuscate, "removing the encryption asks for the PIN")
-	await key(KEY_ESCAPE)
-	check(Store.obfuscate, "still encrypted after cancelling")
-	await press("OBFUSCATE_OPTION")
-	await write("4711")
-	await key(KEY_ENTER)
-	check(not Store.obfuscate and FileAccess.get_file_as_string(Store.path).contains("Hallo Welt"), "plain save")
-	await shot("10b_obfuscate")
-	await press("OBFUSCATE_OPTION")
-	await write("4711")
-	await key(KEY_ENTER)
-	check(Store.obfuscate and not FileAccess.get_file_as_string(Store.path).contains("Hallo Welt"), "sealed save")
-	await click(tabs.get_tab_bar().global_position + tabs.get_tab_bar().get_tab_rect(0).get_center())
-	await shot("12_texts")
+	await enter("4711")
 	await press("pen")
-	await shot("13_dependencies")
-	await key(KEY_ESCAPE)
+	await open_tab(1)
+	await press("RESET")
+	await shot("20_reset")
+	await press("RESET")
+	check(Store.shelf.logbook.size() == 2 and model.drawn_count() == 0, "ornaments are back, logbook kept")
+	await press("RESET")
+	await press("RESET_LOGBOOK")
+	await press("RESET")
+	check(Store.shelf.logbook.is_empty(), "logbook emptied")
 	await press("close")
 
-	await press("pen")
-	await write("4711")
-	await key(KEY_ENTER)
-	await wait()
-
-	var sheet: Management = main.overlays.get_child(0)
-	tabs = main.find_children("*", "TabContainer", true, false)[0]
-	await click(tabs.get_tab_bar().global_position + tabs.get_tab_bar().get_tab_rect(1).get_center())
-	await press("RESET")
-	await shot("14b_reset")
-	await press("RESET")
-	check(model.logbook.size() == 2 and model.tree.size() == 13, "ornaments are back, logbook kept")
-
 	# Files, without the native file dialog.
+	await open_tab(1)
+	await press("EXPORT")
+	await shot("21_export")
+	await press("CANCEL")
+	var sheet: Management = main.overlays.get_child(0)
 	var file := "user://tour_export.json"
-	sheet.export_to(file)
+	sheet.export_to(file, Store.shelf.boxes)
 	await press("OK")
-	Importer.import_from(main.overlays, file, sheet.on_imported)
-	await shot("15_import")
-	await press("IMPORT_APPEND")
-	await write("1111")
-	await key(KEY_ENTER)
-	check(model.entries.size() == 13, "adding needs the PIN of the file")
-	await write("4711")
-	await key(KEY_ENTER)
+	Importer.import_from(main.overlays, file, sheet._refresh)
+	await shot("22_import")
 	await press("OK")
-	check(model.entries.size() == 26, "added")
-	Importer.import_from(main.overlays, file, sheet.on_imported)
-	await press("IMPORT_REPLACE")
-	await press("OK")
-	await wait()
-	check(main.overlays.get_child_count() == 0, "protected import closes the management")
-	check(model.logbook.size() == 2 and not model.was_drawn(model.entries[0].id), "fresh start")
+	check(Store.shelf.boxes.size() == 4 and Store.shelf.boxes[2].name == "Kiste 1 fuer Anna (2)", "two more boxes")
+	await open_tab(0)
+	await press("trash")
+	await shot("23_delete")
+	await press("DELETE")
+	check(Store.shelf.boxes.size() == 3, "deleted")
+	await open_tab(1)
+	await press("PIN_REMOVE")
+	check(Store.has_pin(), "asks for the PIN")
+	await enter("4711")
+	check(not Store.has_pin() and FileAccess.get_file_as_string(Store.path).contains("Hallo Welt"), "plain save")
+	await press("close")
 
+
+## Somebody gets two boxes as a present and has no PIN.
+func friend() -> void:
+	var file := "user://tour_gift.json"
+	Store.set_pin("0815")
+	Store.export_file(file, [sample("Von Oma"), sample("Für Anna, eine Kiste mit einem ziemlich langen Namen drauf")])
+	Store.pin = {}
+	await press("WELCOME_BUTTON")
+	var sheet: Management = main.overlays.get_child(0)
+	Importer.import_from(main.overlays, file, sheet._refresh)
+	await shot("30_gift")
+	await press("OK")
+	await shot("31_gift_boxes")
+	await press("close")
+	await wait(1)
+	await click_slot(0)
+	await wait(1.4)
+	await press("CLOSE")
+	check(Store.shelf.logbook.size() == 1, "can be played")
+	await press("pen")
+	await press("pen")
+	await shot("32_locked")
+	await enter("1111")
+	check(main.find_children("*", "TabContainer", true, false).size() == 1, "texts stay hidden")
+	await enter("0815")
+	check(main.find_children("*", "TabContainer", true, false).size() == 2, "opens with the PIN of the sender")
+	await press("close")
+	await press("BOX_NEW")
+	await press("PROTECT_NOT")
+	check(Store.shelf.boxes.size() == 3 and not Store.has_pin(), "own box without protection")
+	await press("close")
+	await press("close")
+
+	var model := CalendarModel.new()
+	Store.shelf.add(model)
+	Store.shelf.select(model.id)
 	# 60 texts: the tree is full and gets refilled.
 	while model.entries.size() < 60:
 		model.add_entry(("Ein ziemlich langer Text. " as String).repeat(70))
 	model.mode = CalendarModel.FIXED
 	main.refresh()
 	await wait(1)
-	await shot("16_full_tree")
+	await shot("40_full_tree")
 
 	var card := TextCard.new({"ornament": 5, "text": "Ein ziemlich langer Text. ".repeat(70)})
 	main.open(card)
 	await wait()
-	await shot("17_long_card")
+	await shot("41_long_card")
 	card.close()
 
 	get_window().size = Vector2i(1280, 720)
-	await shot("18_landscape")
+	await shot("42_landscape")
 	await press("book")
-	await shot("19_landscape_logbook")
+	await shot("43_landscape_logbook")
 	await press("close")
 	get_window().size = Vector2i(460, 1000)
-	await shot("20_phone")
+	await shot("44_phone")
 	await press("sliders")
-	await shot("21_phone_settings")
+	await shot("45_phone_settings")
+	await press("close")
+	await press("pen")
+	await shot("46_phone_boxes")
 	await press("close")
 
 	for entry in model.entries.duplicate():
@@ -252,4 +321,4 @@ func run() -> void:
 			model.draw_count[entry.id] = 1
 	model.sync_tree()
 	main.refresh()
-	await shot("22_finished")
+	await shot("47_finished")

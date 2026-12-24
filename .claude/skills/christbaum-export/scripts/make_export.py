@@ -16,6 +16,10 @@ HEADER = ("game", "kind", "version")
 
 def convert(draft):
     """Returns (export, problems)."""
+    if isinstance(draft, dict) and isinstance(draft.get("boxes"), list):  # exported by version 4 or newer
+        if len(draft["boxes"]) != 1 or not isinstance(draft["boxes"][0], dict):
+            return None, ["the file must contain exactly one box, export them one by one"]
+        draft = {key: value for key, value in dict(draft, **draft["boxes"][0]).items() if key not in ("boxes", "name")}
     if not isinstance(draft, dict) or not isinstance(draft.get("texts"), list):
         return None, ['the draft must be an object with a list "texts"']
     if draft.get("pin") or "signature" in draft or '"sealed"' in json.dumps(draft):

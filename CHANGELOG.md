@@ -2,6 +2,19 @@
 
 Versionen nach [SemVer](docs/VERSIONING.md).
 
+## 4.0.0
+
+- Mehrere **Kisten** mit Christbaumkugeln: In der Verwaltung lassen sie sich anlegen, benennen und an den
+  Baum hängen. Jede behält ihren Fortschritt, das Logbuch ist gemeinsam. Der bisherige Spielstand wird zur
+  ersten Kiste.
+- Eine Exportdatei kann mehrere Kisten enthalten. Ein Import legt immer neue Kisten an und ersetzt nichts mehr.
+- Die PIN gilt für das Gerät und schützt auch, welche Kiste am Baum hängt. Geschenkte Kisten bleiben mit der
+  PIN des Absenders verschlossen, lassen sich aber ohne PIN auswählen, spielen und löschen.
+- Mit PIN wird immer verschlüsselt, ohne PIN nie. Die eigene Einstellung dafür entfällt.
+- „Von vorn beginnen“ löscht auf Wunsch nur die Logbucheinträge der jeweiligen Kiste.
+- Dateien aus früheren Versionen werden übernommen. Version 3.x kann Dateien aus 4.x nicht öffnen und bittet
+  um ein Update.
+
 ## 3.3.0
 
 - „Von vorn beginnen“ hängt die Kugeln zurück und behält das Logbuch. Geleert wird es nur noch, wenn man

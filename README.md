@@ -24,9 +24,18 @@ die Daten löscht.
 
 - **Kugel antippen** nimmt sie ab. War heute schon eine dran, fragt das Spiel freundlich nach.
 - **Logbuch** (oben links): alle bisherigen Kugeln mit Datum und Text.
-- **Verwaltung** (Stift): Texte schreiben, ordnen, exportieren und importieren.
+- **Verwaltung** (Stift): Kisten anlegen, an den Baum hängen, exportieren und importieren.
 - **Einstellungen** (Regler): Sprache, Musik, Klänge, unter Windows auch Updates.
 - `F11` schaltet das Vollbild um, `Esc` schließt das oberste Fenster.
+
+### Kisten
+
+Eine Kiste enthält die Texte für einen Baum. Es kann beliebig viele geben, eine davon hängt am Baum. Beim
+Wechseln behält jede ihren Fortschritt. Der Name einer Kiste steht nur in der Verwaltung, am Baum und im
+gemeinsamen Logbuch taucht er nicht auf.
+
+„Von vorn beginnen“ in den Regeln einer Kiste hängt ihre Kugeln zurück und löscht auf Wunsch auch ihre
+Einträge im Logbuch.
 
 Auf dem Baum haben 26 Kugeln Platz. Gibt es mehr Texte, rückt nach jedem Abnehmen an derselben
 Stelle eine andere Kugel nach.
@@ -39,14 +48,20 @@ Stelle eine andere Kugel nach.
 | Feste Reihenfolge | wie in der Liste, egal welche Kugel gewählt wird |
 | Abhängigkeiten | zufällig, aber ein Text erst, wenn alle seine Voraussetzungen gezogen sind |
 
-Für jeden Text lässt sich festlegen, dass seine Kugel an den Baum zurückkommt und erneut gezogen
+Die Reihenfolge gilt für die einzelne Kiste. Für jeden Text lässt sich festlegen, dass seine Kugel an den Baum zurückkommt und erneut gezogen
 werden kann. Bei fester Reihenfolge kommen solche Texte erst wieder dran, wenn alle anderen
 gelesen sind.
 
-### Texte für jemand anderen vorbereiten
+### Kisten für andere vorbereiten
 
-PIN oder Passwort festlegen, Texte schreiben, exportieren, Datei weitergeben. Beim Import wird der
-Schutz übernommen und die Verwaltung sofort gesperrt. Ein Beispiel liegt in
+- **Am selben Gerät**: PIN oder Passwort festlegen. Dann kommt nur der Spielleiter in die Verwaltung. Der
+  Spieler zieht Kugeln und liest das Logbuch, erfährt aber nicht, welche Kiste gerade am Baum hängt. Sehen
+  kann er nur, wie viele Kugeln hängen.
+- **Als Geschenk**: PIN festlegen, Kisten füllen, exportieren, Datei weitergeben. Die Kisten bleiben beim
+  Beschenkten mit dieser PIN verschlossen: Er kann sie auswählen, spielen und löschen, aber die Texte nicht
+  ansehen und nicht von vorn beginnen.
+
+Eine Datei kann mehrere Kisten enthalten, Fortschritt und Logbuch gehen nicht mit. Ein Beispiel liegt in
 `examples/christbaum-texte.json`. Exportdateien lassen sich auch in allen neueren Versionen des Spiels
 importieren.
 
@@ -60,15 +75,18 @@ gestartet werden (Grok nur, wenn er dem Ordner vertraut). Dann genügt zum Beisp
 
 Um ihn überall zu benutzen, den Ordner `christbaum-export` nach `~/.claude/skills/` oder
 `~/.grok/skills/` kopieren. Er braucht Python 3, aber nicht das Spiel. Die erzeugte Datei ist
-unverschlüsselt; zum Schützen importieren, PIN festlegen und wieder exportieren.
+unverschlüsselt; zum Schützen importieren, PIN festlegen und wieder exportieren. Der Dateiname wird zum
+Namen der Kiste.
 
 ### Schutz vor Neugier
 
-- **Verschlüsselt** (Voreinstellung): Texte und Abhängigkeiten stehen unlesbar in Spielstand und
-  Exportdateien, eine PIN oder ein Passwort ist Pflicht. Wer den Schutz abschalten will, muss sie
-  eingeben. Eine Signatur bemerkt, wenn jemand die PIN in der Datei löscht oder austauscht; solche
-  Dateien lehnt das Spiel ab.
-- **Ohne Schutz**: Dateien sind normales JSON, eine PIN ist freiwillig.
+- **Mit PIN**: Die Verwaltung öffnet sich nur mit PIN oder Passwort. Namen, Texte und Abhängigkeiten stehen
+  unlesbar in Spielstand und Exportdateien. Eine Signatur bemerkt, wenn jemand eine PIN in der Datei löscht
+  oder austauscht; solche Dateien lehnt das Spiel ab.
+- **Ohne PIN**: Dateien sind normales JSON, solange keine verschlossene Kiste darin liegt.
+
+Pro Gerät gibt es eine PIN für alle eigenen Kisten. Die PIN des Absenders braucht nur, wer eine geschenkte
+Kiste bearbeiten will. Hat das Gerät eine eigene PIN, gilt danach diese.
 
 Das hält neugierige Spieler ab, nicht Technikkundige: Der Schlüssel steckt im Spiel.
 
@@ -76,9 +94,8 @@ Die PIN selbst wird nie gespeichert, nur ein gesalzener Argon2id-Hash. Ein gutes
 sich daraus nicht zurückgewinnen. Eine kurze PIN bleibt mit genug Rechenzeit erratbar, deshalb
 besser keine verwenden, die auch anderswo gilt.
 
-**PIN vergessen?** Bei verschlüsselten Dateien gibt es keinen Ersatzweg zum Bearbeiten der Texte.
-Weiterspielen geht. Für einen Neuanfang das Spiel beenden und alle Dateien im
-Spielstand-Ordner löschen.
+**PIN vergessen?** Es gibt keinen Ersatzweg in die Verwaltung. Weiterspielen geht. Für einen Neuanfang das
+Spiel beenden und alle Dateien im Spielstand-Ordner löschen.
 
 ### Wo liegt der Spielstand?
 

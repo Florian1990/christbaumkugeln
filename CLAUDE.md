@@ -27,6 +27,7 @@ tools/ui_tour.sh                                             # Mausklicks durchs
 tools/smoke_windows.sh                                       # Windows-Build unter Wine, nach build.sh; als root nur bei Wine vor Version 10
 ```
 
+- `ui_tour.sh` spielt zwei Abläufe gleichzeitig, Spielleiter und Beschenkter. Die Bilder danach ansehen.
 - `run_tests.gd` führt alle Methoden `test_*` aus; einen Filter für einzelne Tests gibt es nicht.
 - Die nötigen Pakete stehen im Kopf der Skripte; `build.sh` braucht außerdem die Exportvorlagen von
   Godot. Einen Linter gibt es nicht.
@@ -38,7 +39,10 @@ tools/smoke_windows.sh                                       # Windows-Build unt
 
 - `scripts/core` enthält Regeln, Migration, Verschlüsselung und Hashes ohne Oberfläche. Die Tests
   benutzen es direkt.
-- Autoloads: `Store` hält den Zustand (`Store.model` ist das `CalendarModel`) und ist die einzige Stelle, die
+- Eine Kiste ist ein `CalendarModel`: Texte, Regeln, Fortschritt. `Shelf` hält alle Kisten, welche davon am
+  Baum hängt, und das gemeinsame Logbuch. Der Name einer Kiste darf nur in der Verwaltung erscheinen, sonst
+  erfährt der Spieler, welche am Baum hängt.
+- Autoloads: `Store` hält den Zustand (`Store.shelf`, PIN, Einstellungen) und ist die einzige Stelle, die
   Spielstand und Exporte schreibt oder liest. Dazu `I18n`, `Sound` und `Updater`.
 - Laden: Version prüfen → versiegelte Werte öffnen (`Obfuscation`) → Schritte aus `Migrations` → Modell.
   Migrationsschritte sehen deshalb immer Klartext. `Store.blocked` heißt: nie schreiben, damit z. B. ein
@@ -60,7 +64,8 @@ tools/smoke_windows.sh                                       # Windows-Build unt
 - **Exportdateien** jeder veröffentlichten Version müssen in allen neueren importierbar bleiben. Ändert sich
   ihr Format, braucht es neue Beispieldateien (`tests/make_fixture.gd`), sonst schlagen die Tests fehl.
 - **PIN und Passwort**: nur als Argon2id-Hash speichern, auch in verschlüsselten Dateien.
-  Verschlüsselte Dateien verlangen eine PIN, Abschalten der Verschlüsselung verlangt ihre Eingabe.
+  `Store.pin` gehört zum Gerät, `CalendarModel.pin` zum Absender einer geschenkten Kiste. Verschlüsselt wird
+  genau dann, wenn eine Datei eine PIN enthält; Entfernen der PIN verlangt ihre Eingabe.
 - **Fremder Code und Binärdateien** gehören nicht ins Repository, sondern werden beim Bauen geladen und
   gegen eine Prüfsumme geprüft. Ihre Lizenztexte müssen den Paketen beiliegen.
 - **`UpgradeCode`** in `installer/christbaumkugeln.wxs` und die Flatpak-Kennung nie ändern.

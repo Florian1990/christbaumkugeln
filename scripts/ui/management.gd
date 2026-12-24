@@ -1,9 +1,10 @@
 class_name Management
 extends Overlay
-## Everything about the texts: write them, order them, pass them on.
+## The boxes of this device: make them, choose the one for the tree, pass them on.
+## This is the only place that tells which box is which.
 
 var _list := UI.column([], 12)
-var _rules := UI.column([], 16)
+var _more := UI.column([], 16)
 
 
 func _init() -> void:
@@ -11,148 +12,115 @@ func _init() -> void:
 	tall = true
 	var tabs := TabContainer.new()
 	tabs.size_flags_vertical = SIZE_EXPAND_FILL
-	var texts := UI.column([Control.new(), UI.scroll(_list),
-		UI.button("TEXT_ADD", _edit.bind(0), "GreenButton", "plus")], 10)
-	tabs.add_child(texts)
-	tabs.add_child(UI.column([Control.new(), UI.scroll(_rules)], 10))
-	tabs.set_tab_title(0, "TAB_TEXTS")
-	tabs.set_tab_title(1, "TAB_RULES")
+	tabs.add_child(UI.column([Control.new(), UI.scroll(_list),
+		UI.button("BOX_NEW", _create, "GreenButton", "plus")], 10))
+	tabs.add_child(UI.column([Control.new(), UI.scroll(_more)], 10))
+	tabs.set_tab_title(0, "TAB_BOXES")
+	tabs.set_tab_title(1, "TAB_FILES")
 	body.add_child(tabs)
 	_refresh()
 
 
 func _refresh() -> void:
 	_fill_list()
-	_fill_rules()
+	_fill_more()
 
 
 func _open(sheet: Overlay) -> void:
 	get_parent().add_child(sheet)
 
 
-# --- Texts ---------------------------------------------------------------
+# --- Boxes ---------------------------------------------------------------
+
+static func title_of(box: CalendarModel) -> String:
+	return box.name if box.name else I18n.tr("BOX_NAME").format({"n": box.id})
+
 
 func _fill_list() -> void:
 	UI.clear(_list)
-	var model: CalendarModel = Store.model
-	if model.entries.is_empty():
-		_list.add_child(UI.label("TEXTS_EMPTY", true))
-	for i in model.entries.size():
-		var entry := model.entries[i]
-		var id: int = entry.id
-		var number := UI.title(str(i + 1), 34)
-		number.size_flags_horizontal = SIZE_FILL
-		number.autowrap_mode = TextServer.AUTOWRAP_OFF
-		number.custom_minimum_size.x = 48
-
-		var preview := UI.user_text(entry.text)
-		preview.max_lines_visible = 2
-		preview.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		var details := UI.column([preview], 4)
-		var badges := _badges(entry)
-		if badges:
-			details.add_child(UI.label(badges, true))
-
-		var up := UI.button("", _move.bind(id, -1), "IconButton", "up")
-		var down := UI.button("", _move.bind(id, 1), "IconButton", "down")
-		up.disabled = i == 0
-		down.disabled = i == model.entries.size() - 1
-		var buttons := UI.row([up, down, UI.button("", _edit.bind(id), "IconButton", "pen"),
-			UI.button("", _delete.bind(id), "IconButton", "trash")])
-		buttons.add_theme_constant_override("separation", 6)
-		buttons.size_flags_vertical = SIZE_SHRINK_CENTER
-		_list.add_child(UI.panel_row(UI.row([number, details, buttons])))
+	if Store.shelf.boxes.is_empty():
+		_list.add_child(UI.label("BOXES_EMPTY", true))
+	for box in Store.shelf.boxes:
+		var heading := UI.title(title_of(box), 32)
+		heading.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+		var active := box.id == Store.shelf.active_id
+		var badges: PackedStringArray = [
+			tr("BADGE_PROGRESS").format({"n": box.drawn_count(), "all": box.entries.size()})]
+		if active:
+			badges.append(tr("BADGE_ACTIVE"))
+		if box.pin:
+			badges.append(tr("BADGE_LOCKED"))
+		var hang := UI.button("HANG", _hang.bind(box.id), "GreenButton")
+		hang.disabled = active
+		var gap := Control.new()
+		gap.size_flags_horizontal = SIZE_EXPAND_FILL
+		_list.add_child(UI.panel_row(UI.column([heading, UI.label(" · ".join(badges), true),
+			UI.row([hang, gap, UI.button("", _edit.bind(box), "IconButton", "pen"),
+				UI.button("", _delete.bind(box), "IconButton", "trash")])], 8)))
 
 
-func _badges(entry: Dictionary) -> String:
-	var model: CalendarModel = Store.model
-	var badges: PackedStringArray = []
-	if model.was_drawn(entry.id):
-		badges.append(tr("BADGE_DRAWN"))
-	if entry.returns:
-		badges.append(tr("BADGE_RETURNS"))
-	if model.mode == CalendarModel.DEPENDENCIES and entry.requires:
-		var numbers: Array = entry.requires.map(func(id: int) -> int: return model.index_of(id) + 1)
-		numbers.sort()
-		badges.append(tr("BADGE_REQUIRES").format({"n": ", ".join(numbers.map(str))}))
-	return " · ".join(badges)
+func _create() -> void:
+	PinDialog.offer(get_parent(), func() -> void:
+		var box := CalendarModel.new()
+		Store.shelf.add(box)
+		Store.shelf.rename(box, tr("BOX_NAME").format({"n": box.id}))
+		Store.save()
+		_edit(box))
 
 
-func _edit(id: int) -> void:
-	var editor := EntryEditor.new(id)
-	editor.closed.connect(_refresh)
-	_open(editor)
-
-
-func _move(id: int, offset: int) -> void:
-	Store.model.move_entry(id, offset)
+func _hang(id: int) -> void:
+	Store.shelf.select(id)
 	Store.save()
 	_fill_list()
 
 
-func _delete(id: int) -> void:
-	_open(Message.new("DELETE", tr("TEXT_DELETE").format({"n": Store.model.index_of(id) + 1}), [
+## Boxes from somebody else need the PIN of that person.
+func _edit(box: CalendarModel) -> void:
+	if box.pin.is_empty():
+		_show_editor(box)
+		return
+	var dialog := PinDialog.verify("PIN_BOX_ADOPT" if Store.has_pin() else "PIN_BOX", Store.unlock.bind(box))
+	dialog.accepted.connect(_show_editor.bind(box))
+	_open(dialog)
+
+
+func _show_editor(box: CalendarModel) -> void:
+	var editor := BoxEditor.new(box)
+	editor.closed.connect(_refresh)
+	_open(editor)
+	_refresh()
+
+
+func _delete(box: CalendarModel) -> void:
+	_open(Message.new("BOX_DELETE", tr("BOX_DELETE_ASK").format({"name": title_of(box)}), [
 		["DELETE", "", func() -> void:
-			Store.model.remove_entry(id)
+			Store.shelf.remove(box.id)
 			Store.save()
 			_refresh()],
 		["CANCEL", "QuietButton", Callable()]]))
 
 
-# --- Rules and files -----------------------------------------------------
+# --- Protection and files ------------------------------------------------
 
-func _fill_rules() -> void:
-	UI.clear(_rules)
-
-	var group := ButtonGroup.new()
-	var order := UI.column([UI.title("ORDER", 30)], 2)
-	for mode in CalendarModel.MODES:
-		var option := CheckBox.new()
-		option.text = "ORDER_" + mode.to_upper()
-		option.button_group = group
-		option.button_pressed = Store.model.mode == mode
-		option.pressed.connect(func() -> void:
-			Store.model.mode = mode
-			Store.save()
-			_fill_list())
-		order.add_child(option)
-		order.add_child(UI.label("ORDER_%s_HINT" % mode.to_upper(), true))
-	_rules.add_child(UI.panel_row(order))
-
+func _fill_more() -> void:
+	UI.clear(_more)
 	var pin_buttons := UI.row([UI.button("PIN_CHANGE" if Store.has_pin() else "PIN_SET", _set_pin, "GreenButton")])
-	if Store.has_pin() and not Store.obfuscate:
+	if Store.has_pin():
 		pin_buttons.add_child(UI.button("PIN_REMOVE", _with_pin.bind(func() -> void:
 			Store.remove_pin()
-			_fill_rules()), "QuietButton"))
-	_rules.add_child(_section("PIN", "PIN_HINT", pin_buttons))
-
-	var obfuscate := CheckBox.new()
-	obfuscate.text = "OBFUSCATE_OPTION"
-	obfuscate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	obfuscate.button_pressed = Store.obfuscate
-	obfuscate.toggled.connect(func(on: bool) -> void:
-		obfuscate.set_pressed_no_signal(not on)  # until the PIN is entered
-		_with_pin(func() -> void:
-			Store.set_obfuscate(on)
-			_fill_rules()))
-	_rules.add_child(_section("OBFUSCATE", "OBFUSCATE_HINT", obfuscate))
+			_refresh()), "QuietButton"))
+	_more.add_child(UI.section("PIN", "PIN_HINT", pin_buttons))
 
 	var export_button := UI.button("EXPORT", _export, "GreenButton")
-	export_button.disabled = Store.model.entries.is_empty()
-	_rules.add_child(_section("FILES", "FILES_HINT",
+	export_button.disabled = ExportSheet.choices().is_empty()
+	_more.add_child(UI.section("FILES", "FILES_HINT",
 		UI.row([export_button, UI.button("IMPORT", _import, "GreenButton")])))
 
-	_rules.add_child(_section("RESET", "RESET_HINT", UI.row([UI.button("RESET", _reset)])))
 
-
-func _section(heading: String, hint: String, content: Control) -> Control:
-	return UI.panel_row(UI.column([UI.title(heading, 30), UI.label(hint, true), content], 10))
-
-
-## Runs action once the PIN has been entered (or created, if there is none yet).
+## Runs action once the PIN has been entered.
 ## Asked for again although the management is open: someone may have left it open.
 func _with_pin(action: Callable) -> void:
-	var dialog := PinDialog.verify() if Store.has_pin() else PinDialog.create()
+	var dialog := PinDialog.verify()
 	dialog.accepted.connect(action)
 	_open(dialog)
 
@@ -166,39 +134,29 @@ func _set_pin() -> void:
 
 func _create_pin() -> void:
 	var dialog := PinDialog.create()
-	dialog.accepted.connect(_fill_rules)
+	dialog.accepted.connect(_refresh)
 	_open(dialog)
 
 
-func _reset() -> void:
-	var clear := CheckBox.new()
-	clear.text = "RESET_LOGBOOK"
-	clear.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var question := Message.new("RESET", "RESET_ASK", [
-		["RESET", "", func() -> void:
-			Store.model.reset_progress(clear.button_pressed)
-			Store.save()
-			_refresh()],
-		["CANCEL", "QuietButton", Callable()]])
-	question.body.add_child(clear)
-	question.body.move_child(clear, -2)  # above the buttons
-	_open(question)
-
-
 func _export() -> void:
-	Importer.choose_file(get_parent(), FileDialog.FILE_MODE_SAVE_FILE, export_to)
+	var choices := ExportSheet.choices()
+	if choices.size() == 1:
+		_choose_target(choices)
+	else:
+		_open(ExportSheet.new(_choose_target))
 
 
-func export_to(file: String) -> void:
-	_open(Message.new("EXPORT", "EXPORT_DONE" if Store.export_file(file) else "EXPORT_FAILED"))
+func _choose_target(boxes: Array) -> void:
+	Importer.choose_file(get_parent(), FileDialog.FILE_MODE_SAVE_FILE, export_to.bind(boxes))
+
+
+func export_to(file: String, boxes: Array) -> void:
+	var text := "EXPORT_FAILED"
+	if Store.export_file(file, boxes):
+		var open := boxes.any(func(b: CalendarModel) -> bool: return b.pin.is_empty() and not Store.has_pin())
+		text = "EXPORT_OPEN" if open else "EXPORT_DONE"
+	_open(Message.new("EXPORT", text))
 
 
 func _import() -> void:
-	Importer.start(get_parent(), on_imported)
-
-
-func on_imported(locked: bool) -> void:
-	if locked:
-		close()  # The person importing may be the player: do not show the list.
-	else:
-		_refresh()
+	Importer.start(get_parent(), _refresh)

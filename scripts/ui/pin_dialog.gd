@@ -18,6 +18,20 @@ static func verify(caption := "PIN_ENTER", check: Callable = Store.check_pin) ->
 	return PinDialog.new([caption], check)
 
 
+## Runs action, but first asks whether the texts should be protected if nothing is yet.
+static func offer(host: Node, action: Callable) -> void:
+	if not Store.should_offer_pin():
+		action.call()
+		return
+	host.add_child(Message.new("PROTECT_TITLE", "PROTECT", [
+		["PIN_SET", "GreenButton", func() -> void:
+			var dialog := PinDialog.create()
+			dialog.accepted.connect(action)
+			host.add_child(dialog)],
+		["PROTECT_NOT", "QuietButton", action],
+		["CANCEL", "QuietButton", Callable()]]))
+
+
 func _init(captions: Array, check: Callable) -> void:
 	super("PIN_TITLE", true)
 	_check = check
@@ -61,6 +75,6 @@ func _submit() -> void:
 			_error.text = "PIN_MISMATCH"
 			return
 		Store.set_pin(code)
-		Store.save()
+		Store.save_twice()
 	close()
 	accepted.emit()

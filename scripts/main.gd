@@ -135,11 +135,11 @@ func _layout() -> void:
 
 ## Shows the current state of the model.
 func refresh(animate := true) -> void:
-	if room.show_tree(Store.model.tree, animate):
+	if room.show_tree(Store.shelf.active().tree, animate):
 		Sound.play("appear")
-	_note.visible = Store.model.tree.is_empty()
+	_note.visible = Store.shelf.active().tree.is_empty()
 	UI.clear(_note)
-	if Store.model.entries.is_empty():
+	if Store.shelf.active().entries.is_empty():
 		_note.add_child(UI.column([_centred("WELCOME"),
 			UI.row([UI.button("WELCOME_BUTTON", open_management, "GreenButton")], true)]))
 	elif _note.visible:
@@ -164,39 +164,14 @@ func open_management() -> void:
 		var dialog := PinDialog.verify()
 		dialog.accepted.connect(_show_management)
 		open(dialog)
-	elif Store.obfuscate:
-		# Obfuscated texts need a PIN, so none can be written before it is set.
-		open(Message.new("PROTECT_TITLE", "PROTECT", [
-			["PIN_SET", "GreenButton", _create_pin],
-			["IMPORT", "GreenButton", func() -> void: Importer.start(overlays, on_imported)],
-			["PROTECT_NOT", "QuietButton", func() -> void:
-				Store.set_obfuscate(false)
-				_show_management()],
-			["CANCEL", "QuietButton", Callable()]]))
 	else:
 		_show_management()
 
 
-func _create_pin() -> void:
-	var dialog := PinDialog.create()
-	dialog.accepted.connect(_show_management)
-	open(dialog)
-
-
-func on_imported(locked: bool) -> void:
-	refresh()
-	if not locked:
-		_show_management()
-
-
 func _show_management() -> void:
-	open(_management())
-
-
-func _management() -> Management:
 	var sheet := Management.new()
 	sheet.closed.connect(refresh)
-	return sheet
+	open(sheet)
 
 
 func _on_overlays_changed() -> void:
@@ -233,7 +208,7 @@ func _go_back() -> bool:
 # --- The game ------------------------------------------------------------
 
 func _on_ornament_pressed(slot: int) -> void:
-	if Store.model.drew_on(Store.now()):
+	if Store.shelf.drew_on(Store.now()):
 		open(Message.new("TODAY_TITLE", "TODAY_TEXT", [
 			["TODAY_WAIT", "GreenButton", Callable()], ["TODAY_TAKE", "", _take.bind(slot)]]))
 	else:
@@ -241,7 +216,7 @@ func _on_ornament_pressed(slot: int) -> void:
 
 
 func _take(slot: int) -> void:
-	var record: Dictionary = Store.model.draw(slot, Store.now())
+	var record: Dictionary = Store.shelf.draw(slot, Store.now())
 	if record.is_empty():
 		return
 	# Saved before the animation, so nothing is lost if the game is closed now.

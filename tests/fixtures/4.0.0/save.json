@@ -1,0 +1,136 @@
+{
+  "game": "christbaumkugeln",
+  "kind": "save",
+  "version": "4.0.0",
+  "shelf": {
+    "boxes": [
+      {
+        "id": 1,
+        "name": {
+          "sealed": "F70w8qTx3Owue61EN+/Ah0fO8zwRlMhEuV3SoEofje0wHtQZ/exLqt4Uaw9Fz4J1EdHxvij+0BwdXiPQ3YG0I39kRJWwaxDuyarqsv2GWFs="
+        },
+        "pin": {
+          "sealed": "RWm+dONs0NKeQ4B1gQE+zgEDBnYN0mqzwk68JULwkU8QtR0q0GvGdZT2SqgcHYSCFwBlxvHF3ed0fk7f1ESwBg=="
+        },
+        "entries": [
+          {
+            "id": 1,
+            "text": {
+              "sealed": "iBaO9Wc3VnoolFUm6kPwAV4FBTVxc8V8wxJPl8jB4rgrlD//m91xVnTtuCvQ/OhYqW69gq8Yx58C/CzLu4/d+N7/E3dSQvYRfgMuX6antM8="
+            },
+            "returns": false,
+            "requires": {
+              "sealed": "u6WEGi6MIKkDE/VXM1Su8qYrTocjiF1+3xxBwO8HHnJjppJ1miQUgNb1D5Xxn54ODV2e/uvjj5JW0gZuu+jArA=="
+            }
+          },
+          {
+            "id": 2,
+            "text": {
+              "sealed": "r14DQfr0yQDAEHkE+rHBVdVCG6zckf7RD34llLlL82R6MjQY2WjBHKrNFW04uCc2IhHO1cTnf+AxwBlc5lYZ3zeRHClBGIga/mFs+eUy8JM="
+            },
+            "returns": true,
+            "requires": {
+              "sealed": "jArZ2WJ8RAjpIVdyRnIY7iySZXdV86FqLsVUNLjPsNlhJG64NoFMELAxY4d8MVFiC3OaJIfozriPkPXxwqGZUQ=="
+            }
+          },
+          {
+            "id": 4,
+            "text": {
+              "sealed": "cQLh9ycx47BUEKZeDnHhRAtxMLZztzSkhcxi5B/zfV4d+Rh5AnhVajnZ2j/x+IZdLWwTfCnCniMQvLnUtUTaTw=="
+            },
+            "returns": false,
+            "requires": {
+              "sealed": "LhHvxbBTb6oacEycF+Vg4vzFeqODxBNBAYH11uEG4A3NDPXE7kMoknFbxxRgQ9nrNL+5Be7AxhjKxQiaGCsvHg=="
+            }
+          },
+          {
+            "id": 3,
+            "text": {
+              "sealed": "ZrHiaYZ7F3yAB8dJjnv1gHfgpRT38qA3y4WTCVr/wW56NGf3HKmkf5eu1/PLLe6cXHpdCvWJZaPqiZjSad1bNA=="
+            },
+            "returns": false,
+            "requires": {
+              "sealed": "idCdbiT5iEfUQY22BkTFHC/SFS0aIBnXtw4vJ5XBwMJrHoxIsEgAOVMzfmO0xpxduBytD7pUjI9VhrERAV7vWg=="
+            }
+          }
+        ],
+        "mode": "dependencies",
+        "next_id": 5,
+        "draw_no": 2,
+        "draw_count": {
+          "4": 1,
+          "2": 1
+        },
+        "last_drawn": {
+          "4": 1,
+          "2": 2
+        },
+        "tree": {
+          "2": 17,
+          "3": 12,
+          "1": 23
+        }
+      },
+      {
+        "id": 2,
+        "name": {
+          "sealed": "IU/k37vPW98PNZpW2gg+Xhj2noA6tzbFxwza1oxTma9dFkIbRBxArESkj7/QnEeIg8Oajr1e4vt0e+ECoW3a2w=="
+        },
+        "pin": {
+          "sealed": "eKMarIyXAQRhwbrRJjoiOANg65OUniyO0N70QotsxgBfQ6v7ZloNbK0FAjREyNySrIM8B1HQIaU0Y1QXkN+35J6zkRLRbstoqYS88OSP7iO9GBIVoItNwFsUbCn8Vpk450XNnA4NMxCdt5jyx6sEtlRU09DZmMAhetJ+N8vxrgQ8WfpzRuTFlN4VVI2JhW2lK6AP/CgBy8MJD49BONYCtb7Fc2ii5ZrhxzH3DOS148vz9z4rgQ8ZeezOaPMqnPFi"
+        },
+        "entries": [
+          {
+            "id": 1,
+            "text": {
+              "sealed": "TSohgBmbdlM5K8ar94ZVTCDhASTpiK2bBCZRz5sNynIVQ+8Qyiw0koP6sVJTU80yEN/JKEnnvpkYKvIv510E5Q=="
+            },
+            "returns": false,
+            "requires": {
+              "sealed": "/XkxPgSWdTMoEhV9FXPVLglOlrzE2KLTQncgoEt0tEpD8jEmme36TPujZt1UUAYgLl3dRun7C4snkqKiGl+xOw=="
+            }
+          }
+        ],
+        "mode": "random",
+        "next_id": 2,
+        "draw_no": 0,
+        "draw_count": {},
+        "last_drawn": {},
+        "tree": {
+          "0": 12
+        }
+      }
+    ],
+    "active": 1,
+    "next_id": 3,
+    "logbook": [
+      {
+        "date": "2026-12-01T08:00:00",
+        "entry": 4,
+        "ornament": 28,
+        "text": {
+          "sealed": "f1knCYk01hR6Qcert5QNtoI43OgkWWK57uFBhmXuxCkZCUo+pA0anRzvFe1Pc1gv1UCVB1OLlCSPNriDBXHCyA=="
+        },
+        "box": 1
+      },
+      {
+        "date": "2026-12-02T09:30:00",
+        "entry": 2,
+        "ornament": 23,
+        "text": {
+          "sealed": "umtjJRj7i4Oz16nhaOMZbE+8QZ1iyoh6r9x6VniA+WNRuuGy6yJAl64kYfbDNcl/Jm2aTGbPEDZZmHcxnxqwyhQr/b9NRBphwJp8+fOPg3E="
+        },
+        "box": 1
+      }
+    ]
+  },
+  "pin": {
+    "sealed": "YeOPvDbRTQqtPT0Hq/z6We35qfdlnsS8bletKuC+PSjI8HVAGbxIJS6Iej8g+0AAEYj8+pXmlyrvav55HD8ILdYID35nIpTt1OdlsK+c/kRpkg5KtLbP35vFFqUGVQB+ZktdjbIcCAupyYmsnRiz4/TteHXGcvQcei50Ys0uCLBD0J5q8K/krwMFj+hLHeSf87rJEFekDPsM+B7VMPNj/fnnVKuImdP8qHqyy3Niv3ClY+bVD5DIPXhiajBtWpRW"
+  },
+  "settings": {
+    "language": "de",
+    "music": 0.25,
+    "sound": 0.75
+  },
+  "signature": "0552060fca1897a8c480d6d4e3511645f8113c4ec03f36bb88182a0e0d55f51a"
+}
