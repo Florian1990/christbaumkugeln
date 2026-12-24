@@ -75,8 +75,8 @@ gestartet werden (Grok nur, wenn er dem Ordner vertraut). Dann genügt zum Beisp
 
 Um ihn überall zu benutzen, den Ordner `christbaum-export` nach `~/.claude/skills/` oder
 `~/.grok/skills/` kopieren. Er braucht Python 3, aber nicht das Spiel. Die erzeugte Datei ist
-unverschlüsselt; zum Schützen importieren, PIN festlegen und wieder exportieren. Der Dateiname wird zum
-Namen der Kiste.
+unverschlüsselt; zum Schützen importieren, PIN festlegen und wieder exportieren. Eine Datei
+kann mehrere Kisten enthalten und braucht Version 4.0.0 oder neuer.
 
 ### Schutz vor Neugier
 

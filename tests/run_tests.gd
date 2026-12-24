@@ -413,12 +413,27 @@ func test_files_made_by_hand() -> void:
 	check(store.export_file(draft, read[1]), "exported by the game")
 	check(OS.execute("python3", [script, "--force", draft, file]) == 0, "which is a draft again")
 	check(store.read_export(file)[1][0].export_texts() == EXPORTED.merged({"name": "test_skill"}), "with the same content")
+	var boxes := [EXPORTED.merged({"name": "Anna"}), {"name": "Ben", "mode": "fixed", "texts": [EXPORTED.texts[1]]}]
+	check(run.call({"boxes": boxes}) == 0, "skill writes several boxes")
+	read = store.read_export(file)
+	check(read[1].map(func(b: CalendarModel) -> Dictionary: return b.export_texts()) == boxes, "with names and content")
+	check(JSON.parse_string(FileAccess.get_file_as_string(file)).version == "4.0.0", "in the format of version 4")
+	for example: String in ["res://examples/christbaum-texte.json", FIXTURES + "4.0.0/texts-plain.json"]:
+		check(OS.execute("python3", [script, "--force", ProjectSettings.globalize_path(example), file]) == 0, "draft: " + example)
+		check(store.read_export(file)[1][0].export_texts().texts == store.read_export(example)[1][0].export_texts().texts,
+			"same texts: " + example)
+	DirAccess.remove_absolute(file)
+	for example: String in ["3.2.1/texts-plain.json", "4.0.0/texts.json"]:
+		check(OS.execute("python3", [script, ProjectSettings.globalize_path(FIXTURES + example), file]) != 0
+			and not FileAccess.file_exists(file), "skill refuses a PIN: " + example)
 	check(run.call({"texts": [{"text": "a"}]}) == 0 and store.read_export(file)[0] == Migrations.Result.OK, "defaults")
 	DirAccess.remove_absolute(file)
 	for bad: Variant in [[], {"texts": []}, {"texts": [{"text": " "}]}, {"texts": [{"text": "a"}], "mode": "x"},
 			{"texts": [{"text": "a", "requires": [2]}]}, {"texts": [{"text": "a", "requires": [0]}]},
 			{"texts": [{"text": "a", "require": []}]}, {"texts": [{"text": {"sealed": "x"}}]},
-			{"boxes": []}, {"boxes": [EXPORTED, EXPORTED]}, {"boxes": [EXPORTED.merged({"pin": {"hash": "x"}})]},
+			{"boxes": []}, {"boxes": [EXPORTED, {"texts": []}]}, {"boxes": [EXPORTED, 1]},
+			{"boxes": [EXPORTED], "mode": "fixed"}, {"boxes": [EXPORTED.merged({"name": "a\nb"})]},
+			{"boxes": [EXPORTED, EXPORTED.merged({"pin": {"hash": "x"}})]}, EXPORTED.merged({"pin": {"hash": "x"}}),
 			{"texts": [{"text": "a", "requires": [2]}, {"text": "b", "requires": [1]}]}]:
 		check(run.call(bad) != 0 and not FileAccess.file_exists(file), "skill refuses: %s" % [bad])
 	DirAccess.remove_absolute(draft)

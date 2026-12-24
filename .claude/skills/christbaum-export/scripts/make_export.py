@@ -9,39 +9,63 @@ import sys
 
 # The format this script writes, not the version of the game. Newer games migrate it, so it
 # only changes together with the output below. See docs/VERSIONING.md.
-FORMAT = "3.0.0"
+FORMAT = "4.0.0"
 MODES = ("random", "fixed", "dependencies")
 HEADER = ("game", "kind", "version")
+MAX_NAME = 60
 
 
 def convert(draft):
-    """Returns (export, problems)."""
-    if isinstance(draft, dict) and isinstance(draft.get("boxes"), list):  # exported by version 4 or newer
-        if len(draft["boxes"]) != 1 or not isinstance(draft["boxes"][0], dict):
-            return None, ["the file must contain exactly one box, export them one by one"]
-        draft = {key: value for key, value in dict(draft, **draft["boxes"][0]).items() if key not in ("boxes", "name")}
-    if not isinstance(draft, dict) or not isinstance(draft.get("texts"), list):
-        return None, ['the draft must be an object with a list "texts"']
-    if draft.get("pin") or "signature" in draft or '"sealed"' in json.dumps(draft):
-        return None, ["this file is protected, switch the protection off in the game and export again"]
-    if not draft["texts"]:
-        return None, ["there are no texts"]
-    problems = ["unknown field: %s" % key for key in draft if key not in HEADER + ("mode", "texts", "pin")]
+    """Returns (export, problems). A draft without "boxes" is a single box."""
+    if not isinstance(draft, dict) or not isinstance(draft.get("boxes", draft.get("texts")), list):
+        return None, ['the draft must be an object with a list "texts" or "boxes"']
+    if _is_protected(draft):
+        return None, ["this file is protected, remove the PIN in the game and export again"]
     if draft.get("kind", "texts") != "texts":
-        problems.append("this is not a collection of texts")
-    mode = draft.get("mode", "random")
+        return None, ["this is not a collection of texts"]
+    several = "boxes" in draft
+    items = draft["boxes"] if several else [{key: draft[key] for key in draft if key not in HEADER}]
+    if not items:
+        return None, ["there are no boxes"]
+    problems = ["unknown field: %s" % key for key in draft if several and key not in HEADER + ("boxes",)]
+    boxes = []
+    for number, item in enumerate(items, 1):
+        found, box = _convert_box(item)
+        problems += ["box %d: %s" % (number, problem) if several else problem for problem in found]
+        boxes.append(box)
+    return {"game": "christbaumkugeln", "kind": "texts", "version": FORMAT, "boxes": boxes}, problems
+
+
+def _is_protected(draft):
+    boxes = draft["boxes"] if "boxes" in draft else []
+    return "signature" in draft or '"sealed"' in json.dumps(draft) \
+        or any(isinstance(item, dict) and item.get("pin") for item in [draft] + boxes)
+
+
+def _convert_box(item):
+    if not isinstance(item, dict) or not isinstance(item.get("texts"), list):
+        return ['must be an object with a list "texts"'], None
+    if not item["texts"]:
+        return ["there are no texts"], None
+    problems = ["unknown field: %s" % key for key in item if key not in ("name", "mode", "texts", "pin")]
+    name = item.get("name", "")
+    if not isinstance(name, str) or any(ord(c) < 32 or 0xD800 <= ord(c) < 0xE000 for c in name):
+        problems.append('"name" must be a single line of text')
+    else:
+        name = name.strip()
+    mode = item.get("mode", "random")
     if mode not in MODES:
         problems.append("mode must be one of: " + ", ".join(MODES))
     texts = []
-    for number, item in enumerate(draft["texts"], 1):
-        found, text = _convert_text(item, len(draft["texts"]), number)
+    for number, entry in enumerate(item["texts"], 1):
+        found, text = _convert_text(entry, len(item["texts"]), number)
         problems += ["text %d: %s" % (number, problem) for problem in found]
         texts.append(text)
     if not problems:
         circle = _find_circle([text["requires"] for text in texts])
         if circle:
             problems.append("these texts wait for each other: " + " -> ".join(map(str, circle)))
-    return {"game": "christbaumkugeln", "kind": "texts", "version": FORMAT, "mode": mode, "texts": texts}, problems
+    return problems, {"name": name, "mode": mode, "texts": texts}
 
 
 def _convert_text(item, count, number):
@@ -112,9 +136,17 @@ def main():
         sys.exit("%s exists already, use --force to overwrite it" % args.output)
     except OSError as error:
         sys.exit("Cannot write: %s" % error)
-    if export["mode"] != "dependencies" and any(text["requires"] for text in export["texts"]):
-        print('Note: "requires" has no effect unless mode is "dependencies"')
-    print("%s: %d texts, mode %s" % (args.output, len(export["texts"]), export["mode"]))
+    print("%s: %d box(es)" % (args.output, len(export["boxes"])))
+    names = [box["name"] for box in export["boxes"]]
+    for number, box in enumerate(export["boxes"], 1):
+        print("- box %d, %s: %d texts, mode %s" % (
+            number, '"%s"' % box["name"] if box["name"] else "named after the file", len(box["texts"]), box["mode"]))
+        if box["mode"] != "dependencies" and any(text["requires"] for text in box["texts"]):
+            print('  Note: "requires" has no effect unless mode is "dependencies"')
+        if len(box["name"]) > MAX_NAME:
+            print("  Note: the name is longer than the %d characters the game allows when editing" % MAX_NAME)
+    if len(set(names)) < len(names):
+        print("Note: boxes without a name of their own are numbered by the game")
 
 
 if __name__ == "__main__":

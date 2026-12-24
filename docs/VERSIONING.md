@@ -48,7 +48,7 @@ kein Release gebaut wird:
 Schritte, alte Schlüssel und Beispieldateien werden deshalb nie entfernt. Umgekehrt gilt die Zusage nicht:
 Dateien aus einem neueren MAJOR lehnt eine ältere Version ab.
 
-Der Skill `.claude/skills/christbaum-export` schreibt unverschlüsselte Dateien im Format 3.0.0. Nach einer
+Der Skill `.claude/skills/christbaum-export` schreibt unverschlüsselte Dateien im Format 4.0.0. Nach einer
 neuen MAJOR-Version funktioniert er dank Migration weiter und muss nicht angepasst werden.
 
 ## Verschlüsselte Werte
