@@ -34,6 +34,23 @@ Jede Datei enthält die Version, die sie geschrieben hat.
 
 Importierte Textsammlungen durchlaufen dieselben Migrationsschritte.
 
+## Zusage für Exportdateien
+
+**Jede Exportdatei einer veröffentlichten Version lässt sich in jeder neueren Version importieren**, mit
+Texten, Reihenfolge, Abhängigkeiten und PIN, ob verschlüsselt oder nicht. Dafür sorgen die Tests, ohne die
+kein Release gebaut wird:
+
+- Die Beispieldateien aller Versionen in `tests/fixtures` müssen sich mit unverändertem Inhalt
+  importieren lassen.
+- Ändern sich Felder oder Typen der Exportdatei, verlangen die Tests Beispieldateien der neuen Version.
+  Das gilt auch für ein neues Feld in einer MINOR-Version: Version erhöhen, dann `make_fixture.gd`.
+
+Schritte, alte Schlüssel und Beispieldateien werden deshalb nie entfernt. Umgekehrt gilt die Zusage nicht:
+Dateien aus einem neueren MAJOR lehnt eine ältere Version ab.
+
+Der Skill `.claude/skills/christbaum-export` schreibt unverschlüsselte Dateien im Format 3.0.0. Nach einer
+neuen MAJOR-Version funktioniert er dank Migration weiter und muss nicht angepasst werden.
+
 ## Verschlüsselte Werte
 
 Seit 2.0.0 können Texte, Abhängigkeiten und PIN-Hash als `{"sealed": "…"}` gespeichert sein, seit
@@ -43,7 +60,8 @@ in `data.was_sealed`, ob die Datei verschlüsselt war. Ein anderer Schlüssel, e
 oder weitere verschlüsselte Felder sind eine MAJOR-Änderung.
 
 Die Kosten von Argon2id (`scripts/core/passwords.gd`) dürfen jederzeit steigen, solange sie unter
-den dortigen Obergrenzen bleiben: Jeder Hash nennt seine eigenen.
+den dortigen Obergrenzen bleiben: Jeder Hash nennt seine eigenen. Die Obergrenzen selbst dürfen nie
+sinken, sonst ginge beim Import die PIN älterer Dateien verloren.
 
 ## Eine Migration hinzufügen
 

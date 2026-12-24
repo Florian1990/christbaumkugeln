@@ -47,6 +47,8 @@ tools/smoke_windows.sh                                       # Windows-Build unt
   Bausteine kommen aus `UI` (`scripts/ui/ui.gd`).
 - `addons/argon2` ist eine GDExtension in C mit der Klasse `Argon2`, aufgerufen über `ClassDB`. Im
   Repository liegt nur die Anbindung.
+- `.claude/skills/christbaum-export` ist ein Skill für Nutzer, der Exportdateien erstellt, für Claude Code
+  und Grok Build (liest `.claude/skills` ebenfalls). Er bleibt ohne Godot benutzbar, nur mit Python 3.
 - `Updater` arbeitet nur unter Windows. Das Flatpak hat keinen Netzzugriff und wird von außen aktualisiert.
 
 ## Regeln
@@ -55,6 +57,8 @@ tools/smoke_windows.sh                                       # Windows-Build unt
   `CHANGELOG.md`. SemVer misst sich an den Dateiformaten: Braucht eine Änderung eine Migration, steigt
   MAJOR.
 - **`tests/fixtures`**: Dateien älterer Versionen und veröffentlichte Migrationsschritte nie ändern.
+- **Exportdateien** jeder veröffentlichten Version müssen in allen neueren importierbar bleiben. Ändert sich
+  ihr Format, braucht es neue Beispieldateien (`tests/make_fixture.gd`), sonst schlagen die Tests fehl.
 - **PIN und Passwort**: nur als Argon2id-Hash speichern, auch in verschlüsselten Dateien.
   Verschlüsselte Dateien verlangen eine PIN, Abschalten der Verschlüsselung verlangt ihre Eingabe.
 - **Fremder Code und Binärdateien** gehören nicht ins Repository, sondern werden beim Bauen geladen und

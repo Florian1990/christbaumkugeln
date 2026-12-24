@@ -3,6 +3,13 @@ extends SceneTree
 
 const StoreScript := preload("res://scripts/store.gd")
 const FIXTURES := "res://tests/fixtures/"
+## What the texts*.json of every version contain.
+const EXPORTED := {"mode": "dependencies", "texts": [
+	{"text": "Eins\nmit zweiter Zeile", "returns": false, "requires": [4]},
+	{"text": "Zwei „Grüße“", "returns": true, "requires": []},
+	{"text": "Vier 🎄", "returns": false, "requires": []},
+	{"text": "Drei", "returns": false, "requires": []},
+]}
 const DAY := "2026-12-01T08:00:00"
 
 var _failed := 0
@@ -232,17 +239,88 @@ func test_files_of_all_versions() -> void:
 		check(store.settings == {"language": "de", "music": 0.25, "sound": 0.75}, version + ": settings")
 		check(store.obfuscate, version + ": obfuscated from now on")
 
-		var read: Array = store.read_export(FIXTURES + version + "/texts.json")
-		check(read[0] == Migrations.Result.OK, version + ": texts load")
-		check(Passwords.verify(read[1].pin, "4711"), version + ": PIN of the texts")
-		store.import_data(read[1], true)
-		check(store.model.entries.size() == 4 and store.model.entries[1].returns, version + ": texts")
+		for file in DirAccess.get_files_at(FIXTURES + version):
+			if not file.begins_with("texts"):
+				continue
+			var name := "%s/%s" % [version, file]
+			var read: Array = store.read_export(FIXTURES + name)
+			check(read[0] == Migrations.Result.OK, name + ": loads")
+			if read[0] != Migrations.Result.OK:
+				continue
+			check(Passwords.verify(read[1].pin, "4711"), name + ": PIN")
+			store.import_data(read[1], true)
+			check(store.model.export_texts() == EXPORTED, "%s: content: %s" % [name, store.model.export_texts()])
 		_clean(store.path)
 		DirAccess.remove_absolute(store.archive_path(version))
 		store.free()
 	for number in range(1, Migrations.major(Migrations.current_version()) + 1):
 		check(covered.has(number), "example files for version %d in %s" % [number, FIXTURES])
 		check(number == 1 or Migrations.steps.has(number), "migration to version %d" % number)
+
+
+## Exports in circulation must stay importable, so every format needs example files.
+func test_export_format_has_example_files() -> void:
+	var newest := "0.0.0"
+	for version in DirAccess.get_directories_at(FIXTURES):
+		if SemVer.is_update(version, newest):
+			newest = version
+	var store: Node = StoreScript.new()
+	store.model.add_entry("Eins")
+	store.model.add_entry("Zwei", true, [1])
+	store.pin = Passwords.create("4711")
+	var file := "user://test_format.json"
+	for example: String in ["texts.json", "texts-plain.json"]:
+		store.obfuscate = example == "texts.json"
+		check(store.export_file(file), "exported")
+		var now := _shape(JSON.parse_string(FileAccess.get_file_as_string(file)))
+		var then := _shape(JSON.parse_string(FileAccess.get_file_as_string(FIXTURES + newest + "/" + example)))
+		check(now == then, "exports differ from %s/%s, see docs/VERSIONING.md: %s" % [newest, example, now])
+	DirAccess.remove_absolute(file)
+	store.free()
+
+
+## Names and types of all fields, without their values.
+func _shape(value: Variant) -> String:
+	var parts := {}
+	if value is Dictionary:
+		for key: String in value:
+			parts["%s: %s" % [key, _shape(value[key])]] = true
+	elif value is Array:
+		for item: Variant in value:
+			if not (item is Array and item.is_empty()):
+				parts[_shape(item)] = true
+	else:
+		return type_string(typeof(value))
+	var sorted := parts.keys()
+	sorted.sort()
+	return ("{%s}" if value is Dictionary else "[%s]") % ", ".join(sorted)
+
+
+func test_files_made_by_hand() -> void:
+	var store: Node = StoreScript.new()
+	var read: Array = store.read_export("res://examples/christbaum-texte.json")
+	check(read[0] == Migrations.Result.OK and store.model.import_texts(read[1], true) == 12, "example")
+
+	# The skill for agents, see .claude/skills/christbaum-export. Needs python3.
+	var script := ProjectSettings.globalize_path("res://.claude/skills/christbaum-export/scripts/make_export.py")
+	var draft := ProjectSettings.globalize_path("user://test_draft.json")
+	var file := ProjectSettings.globalize_path("user://test_skill.json")
+	var run := func(content: Variant) -> int:
+		FileAccess.open(draft, FileAccess.WRITE).store_string(JSON.stringify(content))
+		return OS.execute("python3", [script, "--force", draft, file])
+	check(run.call(EXPORTED) == 0, "skill writes a file")
+	read = store.read_export(file)
+	check(read[0] == Migrations.Result.OK and store.model.import_texts(read[1], true) == 4, "which can be imported")
+	check(store.model.export_texts() == EXPORTED, "with the same content")
+	check(run.call({"texts": [{"text": "a"}]}) == 0 and store.read_export(file)[0] == Migrations.Result.OK, "defaults")
+	DirAccess.remove_absolute(file)
+	for bad: Variant in [[], {"texts": []}, {"texts": [{"text": " "}]}, {"texts": [{"text": "a"}], "mode": "x"},
+			{"texts": [{"text": "a", "requires": [2]}]}, {"texts": [{"text": "a", "requires": [0]}]},
+			{"texts": [{"text": "a", "require": []}]}, {"texts": [{"text": {"sealed": "x"}}]},
+			{"texts": [{"text": "a", "requires": [2]}, {"text": "b", "requires": [1]}]}]:
+		check(run.call(bad) != 0 and not FileAccess.file_exists(file), "skill refuses: %s" % [bad])
+	DirAccess.remove_absolute(draft)
+	store.free()
 
 
 func test_obfuscation() -> void:

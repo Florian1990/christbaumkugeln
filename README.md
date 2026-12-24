@@ -47,7 +47,20 @@ gelesen sind.
 
 PIN oder Passwort festlegen, Texte schreiben, exportieren, Datei weitergeben. Beim Import wird der
 Schutz übernommen und die Verwaltung sofort gesperrt. Ein Beispiel liegt in
-`examples/christbaum-texte.json`.
+`examples/christbaum-texte.json`. Exportdateien lassen sich auch in allen neueren Versionen des Spiels
+importieren.
+
+### Texte von einem Agenten schreiben lassen
+
+Der Skill [`christbaum-export`](.claude/skills/christbaum-export/SKILL.md) bringt Claude Code und Grok
+Build bei, importierbare Dateien zu erstellen. Beide finden ihn von selbst, wenn sie in diesem Ordner
+gestartet werden (Grok nur, wenn er dem Ordner vertraut). Dann genügt zum Beispiel:
+
+> /christbaum-export 24 Texte für meine Schwester, mit einem Rätsel in drei Teilen
+
+Um ihn überall zu benutzen, den Ordner `christbaum-export` nach `~/.claude/skills/` oder
+`~/.grok/skills/` kopieren. Er braucht Python 3, aber nicht das Spiel. Die erzeugte Datei ist
+unverschlüsselt; zum Schützen importieren, PIN festlegen und wieder exportieren.
 
 ### Schutz vor Neugier
 
@@ -108,6 +121,7 @@ tools/smoke_windows.sh        # startet den Windows-Build unter Wine (als root n
 | `scripts/updater.gd` | Updates suchen, laden und installieren |
 | `installer`, `flatpak` | Beschreibung von MSI und Flatpak |
 | `scripts/room.gd` | Zimmer, Lichter und Plätze der Kugeln |
+| `.claude/skills` | Skill für Agenten, der Exportdateien erstellt |
 | `tools` | Builds sowie die Skripte, die Klänge und Hilfsgrafiken erzeugen |
 
 Vor Änderungen am Datenformat bitte [docs/VERSIONING.md](docs/VERSIONING.md) lesen, zum Veröffentlichen

@@ -1,0 +1,92 @@
+{
+  "game": "christbaumkugeln",
+  "kind": "save",
+  "version": "3.2.1",
+  "calendar": {
+    "entries": [
+      {
+        "id": 1,
+        "text": {
+          "sealed": "FX6yzGnZdKhN78L7K2qD3n0a+uDf8FdJNSVu+6ms6k0EKS1oC0eN4aKx1K9uQv26Lz0DtT+N5Ef6OcO4Ol574tmimReYFoQk3QckcXD7R/A="
+        },
+        "returns": false,
+        "requires": {
+          "sealed": "KpfYqwfrhcSMtLkPRzzbu/1Mrn0lGXB0iMxgbBBuddue6tPHTCNDi7PmR9CnE0EQmNq0HcGDTInOewOAMENYAA=="
+        }
+      },
+      {
+        "id": 2,
+        "text": {
+          "sealed": "QgNw9nBymC2Ho/N7yD/owHuQSQ842nf0CaLhHimvAvNRAZFPdodnB9i4Smrvs/Q/eUzugJcavtX5OQ4bii+DLAGBK2T/9UHF7Wpuehm8xLU="
+        },
+        "returns": true,
+        "requires": {
+          "sealed": "9s+cX+my5mui663TeUzyMZGJZp2tlBG8KTu2Dv7feprlONhv2dwC1ndkwhIalU4CE2PHDPziGLjdkTrc8et4ag=="
+        }
+      },
+      {
+        "id": 4,
+        "text": {
+          "sealed": "b2tukgVn8sxKxvyqs8QMOP5nZGuFUwsk3h388xJH7W2czEf1EAkl8ddfZMlV/zpjCocYCdG7AWE8RY6HakhJrA=="
+        },
+        "returns": false,
+        "requires": {
+          "sealed": "fV5n7zKQuMBy68pivYBWWiPjvCVAEGGguzfNp3deZXXQDFpTMSEIfUnYuqG8+pEVYqiBUlGsyQeV24sf4MPuAQ=="
+        }
+      },
+      {
+        "id": 3,
+        "text": {
+          "sealed": "1p4qut3v7YEMGRIzo1Tki3vIWas2jjNq8uBtYz9jKixtuB2Ef4YoWy/VNm0tuqbO3O867YbFqvXu/+7A0U3uTw=="
+        },
+        "returns": false,
+        "requires": {
+          "sealed": "Tehbcsva7PRu72EuJEU95t8uoSpkvleAAe0UbWMb4BK20P5nhzj05IKW2oPSzvnOBLNYBNfSpPxhHxyFQyH27A=="
+        }
+      }
+    ],
+    "mode": "dependencies",
+    "next_id": 5,
+    "draw_no": 2,
+    "draw_count": {
+      "4": 1,
+      "2": 1
+    },
+    "last_drawn": {
+      "4": 1,
+      "2": 2
+    },
+    "tree": {
+      "2": 7,
+      "3": 1,
+      "1": 40
+    },
+    "logbook": [
+      {
+        "date": "2026-12-01T08:00:00",
+        "entry": 4,
+        "ornament": 33,
+        "text": {
+          "sealed": "V7tvtTlnuKe9Nv13IDpH1Rf+tPe98/ew/Cm3wVv3y8AGa7NdaaGAG06FfpVQY2oqxVPMZPQKHFlhjjiFtJ/PBg=="
+        }
+      },
+      {
+        "date": "2026-12-02T09:30:00",
+        "entry": 2,
+        "ornament": 40,
+        "text": {
+          "sealed": "ofm6XYqrNMrjOTE1KAeE1HainBBy9mKmdv7ffACiU7NjhLRF/tK6frK1mibHlxhjF7qyrynfkqZOs23pfjo9LwbsqA/FH7quuuBW75Bhghk="
+        }
+      }
+    ]
+  },
+  "pin": {
+    "sealed": "IKr/0K6K/2M/CRxDfi+zpI5upbEHskvY9ZQbdldw41/IcdddYDMC9nNUN3+0sA/fI/SdQfX1mVelyqHowcZLgXsd6Z6W8e+oF5ivdrsIcOimLvyPw2BZRWsuk+6yZidCEkKW0FXoAx9ciXOEuCskEXlIO/5N4lIHxDMxDpXr/rkIRbcrxuydz13ts5WjPTkdBMjtLISsrB/IdoloqwTnjWOyulWpa+ALIyHHITC3IJRiqoIZxkjyYITTPp2aBB26"
+  },
+  "settings": {
+    "language": "de",
+    "music": 0.25,
+    "sound": 0.75
+  },
+  "signature": "1eed95a6a132ce8cd0947b04b3d265e50ea4491c38da57fc5aa0927add76e9cd"
+}

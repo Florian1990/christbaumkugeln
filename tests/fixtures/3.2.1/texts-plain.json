@@ -1,0 +1,33 @@
+{
+  "game": "christbaumkugeln",
+  "kind": "texts",
+  "version": "3.2.1",
+  "mode": "dependencies",
+  "texts": [
+    {
+      "text": "Eins\nmit zweiter Zeile",
+      "returns": false,
+      "requires": [
+        4
+      ]
+    },
+    {
+      "text": "Zwei „Grüße“",
+      "returns": true,
+      "requires": []
+    },
+    {
+      "text": "Vier 🎄",
+      "returns": false,
+      "requires": []
+    },
+    {
+      "text": "Drei",
+      "returns": false,
+      "requires": []
+    }
+  ],
+  "pin": {
+    "hash": "$argon2id$v=19$m=65536,t=3,p=1$MGIzYTlmMTdiODViNTMwZGQ1ZDE2ZjMyNjE0ODIyMGQ$8+3kir7UrbxtP731A/6EnEkgpScvJ7Z945U5mKQwEC0"
+  }
+}

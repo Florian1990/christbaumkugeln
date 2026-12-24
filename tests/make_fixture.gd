@@ -1,6 +1,6 @@
 extends SceneTree
 ## Writes example files of the current version to tests/fixtures/<version>/.
-## Run once for every new major version, before its release; never overwrites.
+## Run once before the release of every version that changes the files; never overwrites.
 ## godot --headless --path . -s res://tests/make_fixture.gd
 
 func _init() -> void:
@@ -28,5 +28,7 @@ func _init() -> void:
 	model.set_requires(1, [3])
 	store.save()
 	store.export_file(folder + "texts.json")
+	store.obfuscate = false
+	store.export_file(folder + "texts-plain.json")
 	store.free()
 	quit()
