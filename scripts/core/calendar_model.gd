@@ -1,7 +1,7 @@
 class_name CalendarModel
 extends RefCounted
-## The rules of the game, free of any UI: which texts exist, which one is drawn
-## next, which ornaments hang on the tree and what the logbook contains.
+## One box of ornaments and the rules of the game, free of any UI: which texts exist,
+## which one is drawn next and which ornaments hang on the tree. See Shelf for the rest.
 
 const ORNAMENTS := 46
 
@@ -10,6 +10,11 @@ const FIXED := "fixed"
 const DEPENDENCIES := "dependencies"
 const MODES: Array[String] = [RANDOM, FIXED, DEPENDENCIES]
 
+var id := 0
+var name := ""
+## Password of the person who gave this box away, see Passwords. {} = made on this device,
+## then only the PIN of the device protects it.
+var pin := {}
 ## Texts in list order: {id: int, text: String, returns: bool, requires: Array[int]}
 var entries: Array[Dictionary] = []
 var mode := RANDOM
@@ -18,8 +23,6 @@ var tree := {}
 ## Text id -> how often / as which draw (running number) it was last drawn.
 var draw_count := {}
 var last_drawn := {}
-## Oldest first: {date: "YYYY-MM-DDTHH:MM:SS", entry: int, ornament: int, text: String}
-var logbook: Array[Dictionary] = []
 var slot_count: int
 var rng := RandomNumberGenerator.new()
 
@@ -35,35 +38,35 @@ func _init(slots := 26) -> void:
 # --- Texts ---------------------------------------------------------------
 
 func add_entry(text: String, returns := false, requires: Array = []) -> int:
-	var id := _next_id
+	var entry_id := _next_id
 	_next_id += 1
-	entries.append({"id": id, "text": text, "returns": returns, "requires": [] as Array[int]})
-	set_requires(id, requires)
+	entries.append({"id": entry_id, "text": text, "returns": returns, "requires": [] as Array[int]})
+	set_requires(entry_id, requires)
 	sync_tree()
-	return id
+	return entry_id
 
 
-func update_entry(id: int, text: String, returns: bool, requires: Array) -> void:
-	var entry := get_entry(id)
+func update_entry(entry_id: int, text: String, returns: bool, requires: Array) -> void:
+	var entry := get_entry(entry_id)
 	if entry.is_empty():
 		return
 	entry.text = text
 	entry.returns = returns
-	set_requires(id, requires)
+	set_requires(entry_id, requires)
 	sync_tree()
 
 
-func remove_entry(id: int) -> void:
-	entries = entries.filter(func(e: Dictionary) -> bool: return e.id != id)
+func remove_entry(entry_id: int) -> void:
+	entries = entries.filter(func(e: Dictionary) -> bool: return e.id != entry_id)
 	for entry in entries:
-		entry.requires.erase(id)
-	draw_count.erase(id)
-	last_drawn.erase(id)
+		entry.requires.erase(entry_id)
+	draw_count.erase(entry_id)
+	last_drawn.erase(entry_id)
 	sync_tree()
 
 
-func move_entry(id: int, offset: int) -> void:
-	var from := index_of(id)
+func move_entry(entry_id: int, offset: int) -> void:
+	var from := index_of(entry_id)
 	var to := clampi(from + offset, 0, entries.size() - 1)
 	if from >= 0 and from != to:
 		var entry := entries[from]
@@ -71,34 +74,34 @@ func move_entry(id: int, offset: int) -> void:
 		entries.insert(to, entry)
 
 
-func get_entry(id: int) -> Dictionary:
-	var index := index_of(id)
+func get_entry(entry_id: int) -> Dictionary:
+	var index := index_of(entry_id)
 	return entries[index] if index >= 0 else {}
 
 
-func index_of(id: int) -> int:
+func index_of(entry_id: int) -> int:
 	for i in entries.size():
-		if entries[i].id == id:
+		if entries[i].id == entry_id:
 			return i
 	return -1
 
 
 ## Stores the prerequisites of a text, leaving out unknown ids and cycles.
-func set_requires(id: int, requires: Array) -> void:
-	var entry := get_entry(id)
+func set_requires(entry_id: int, requires: Array) -> void:
+	var entry := get_entry(entry_id)
 	entry.requires = [] as Array[int]
 	for other: int in requires:
-		if index_of(other) >= 0 and not entry.requires.has(other) and not would_cycle(id, other):
+		if index_of(other) >= 0 and not entry.requires.has(other) and not would_cycle(entry_id, other):
 			entry.requires.append(other)
 
 
 ## True if "id needs other" would make a text wait for itself.
-func would_cycle(id: int, other: int) -> bool:
+func would_cycle(entry_id: int, other: int) -> bool:
 	var open: Array = [other]
 	var seen := {}
 	while not open.is_empty():
 		var current: int = open.pop_back()
-		if current == id:
+		if current == entry_id:
 			return true
 		if not seen.has(current):
 			seen[current] = true
@@ -108,8 +111,8 @@ func would_cycle(id: int, other: int) -> bool:
 
 # --- Drawing -------------------------------------------------------------
 
-func was_drawn(id: int) -> bool:
-	return draw_count.get(id, 0) > 0
+func was_drawn(entry_id: int) -> bool:
+	return draw_count.get(entry_id, 0) > 0
 
 
 ## Texts that still belong to an ornament on (or waiting for) the tree.
@@ -136,7 +139,7 @@ func candidates() -> Array[Dictionary]:
 	return pool
 
 
-## Takes the ornament off the slot. Returns the new logbook record ({} if there is none).
+## Takes the ornament off the slot. Returns the record for the logbook ({} if there is none).
 func draw(slot: int, date: String) -> Dictionary:
 	var pool := candidates()
 	if pool.is_empty() or not tree.has(slot):
@@ -147,7 +150,6 @@ func draw(slot: int, date: String) -> Dictionary:
 	draw_count[entry.id] = draw_count.get(entry.id, 0) + 1
 	last_drawn[entry.id] = _draw_no
 	var record := {"date": date, "entry": entry.id, "ornament": ornament, "text": entry.text}
-	logbook.append(record)
 
 	tree.erase(slot)
 	var left := remaining().size()
@@ -158,22 +160,17 @@ func draw(slot: int, date: String) -> Dictionary:
 	return record
 
 
-func drew_on(date: String) -> bool:
-	return logbook.any(func(r: Dictionary) -> bool: return r.date.left(10) == date.left(10))
-
-
-## Hangs all ornaments back on the tree and empties the logbook.
+## Hangs all ornaments back on the tree.
 func reset_progress() -> void:
-	_forget_draws()
-	logbook.clear()
-	sync_tree()
-
-
-func _forget_draws() -> void:
 	draw_count.clear()
 	last_drawn.clear()
 	tree.clear()
 	_draw_no = 0
+	sync_tree()
+
+
+func drawn_count() -> int:
+	return entries.reduce(func(sum: int, e: Dictionary) -> int: return sum + int(was_drawn(e.id)), 0)
 
 
 # --- Tree ----------------------------------------------------------------
@@ -198,7 +195,7 @@ func _new_ornament(avoid := -1) -> int:
 
 # --- Import and export ---------------------------------------------------
 
-## The texts alone, for passing on. Prerequisites are list positions, starting at 1.
+## The box as it was before the first draw, for passing on. Prerequisites are list positions, starting at 1.
 func export_texts() -> Dictionary:
 	var texts: Array = []
 	for entry in entries:
@@ -207,7 +204,7 @@ func export_texts() -> Dictionary:
 			"returns": entry.returns,
 			"requires": entry.requires.map(func(id: int) -> int: return index_of(id) + 1),
 		})
-	return {"mode": mode, "texts": texts}
+	return {"name": name, "mode": mode, "texts": texts}
 
 
 ## True if data looks like something export_texts() has written.
@@ -216,15 +213,18 @@ static func is_export(data: Variant) -> bool:
 		and data.texts.all(func(t: Variant) -> bool: return t is Dictionary and t.get("text") is String)
 
 
-## Returns the number of imported texts, or -1 if the data is unusable.
-func import_texts(data: Variant, replace: bool) -> int:
+## Returns a new box with the content of data, or null if the data is unusable.
+static func from_export(data: Variant) -> CalendarModel:
 	if not is_export(data):
-		return -1
-	if replace:
-		entries.clear()
-		_forget_draws()
-		if MODES.has(data.get("mode")):
-			mode = data.mode
+		return null
+	var box := CalendarModel.new()
+	box._import(data)
+	return box
+
+
+func _import(data: Dictionary) -> void:
+	name = _string(data.get("name"))
+	mode = data.mode if MODES.has(data.get("mode")) else RANDOM
 	var ids: Array[int] = []
 	for item: Dictionary in data.texts:
 		ids.append(add_entry(item.text, _bool(item.get("returns"))))
@@ -234,34 +234,36 @@ func import_texts(data: Variant, replace: bool) -> int:
 			if position >= 1 and position <= ids.size():
 				requires.append(ids[position - 1])
 		set_requires(ids[i], requires)
-	return ids.size()
 
 
 # --- Saving --------------------------------------------------------------
 
 func to_dict() -> Dictionary:
 	return {
+		"id": id, "name": name, "pin": pin,
 		"entries": entries, "mode": mode, "next_id": _next_id, "draw_no": _draw_no,
-		"draw_count": draw_count, "last_drawn": last_drawn, "tree": tree, "logbook": logbook,
+		"draw_count": draw_count, "last_drawn": last_drawn, "tree": tree,
 	}
 
 
 ## Accepts what to_dict() returned after a trip through JSON; skips broken parts.
 func from_dict(data: Dictionary) -> void:
+	id = _int(data.get("id"))
+	name = _string(data.get("name"))
+	pin = Passwords.checked(data.get("pin"))
 	entries.clear()
-	logbook.clear()
 	var requires := {}
 	_next_id = 1
 	for item: Variant in _array(data.get("entries")):
 		if item is Dictionary and item.get("text") is String and item.get("id") is float \
 				and index_of(int(item.id)) < 0:
-			var id := int(item.id)
-			entries.append({"id": id, "text": item.text, "returns": _bool(item.get("returns")),
+			var entry_id := int(item.id)
+			entries.append({"id": entry_id, "text": item.text, "returns": _bool(item.get("returns")),
 				"requires": [] as Array[int]})
-			requires[id] = _ints(item.get("requires"))
-			_next_id = maxi(_next_id, id + 1)
-	for id: int in requires:
-		set_requires(id, requires[id])
+			requires[entry_id] = _ints(item.get("requires"))
+			_next_id = maxi(_next_id, entry_id + 1)
+	for entry_id: int in requires:
+		set_requires(entry_id, requires[entry_id])
 	mode = data.mode if MODES.has(data.get("mode")) else RANDOM
 	_next_id = maxi(_next_id, _int(data.get("next_id")))
 	_draw_no = _int(data.get("draw_no"))
@@ -271,15 +273,15 @@ func from_dict(data: Dictionary) -> void:
 	for slot: int in tree.keys():
 		if slot < 0 or slot >= slot_count or tree[slot] < 0 or tree[slot] >= ORNAMENTS:
 			tree.erase(slot)
-	for item: Variant in _array(data.get("logbook")):
-		if item is Dictionary and item.get("text") is String and item.get("date") is String:
-			logbook.append({"date": item.date, "text": item.text, "entry": _int(item.get("entry")),
-				"ornament": clampi(_int(item.get("ornament")), 0, ORNAMENTS - 1)})
 	sync_tree()
 
 
 static func _array(value: Variant) -> Array:
 	return value if value is Array else []
+
+
+static func _string(value: Variant) -> String:
+	return value if value is String else ""
 
 
 static func _bool(value: Variant) -> bool:

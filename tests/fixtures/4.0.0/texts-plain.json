@@ -1,0 +1,36 @@
+{
+  "game": "christbaumkugeln",
+  "kind": "texts",
+  "version": "4.0.0",
+  "boxes": [
+    {
+      "name": "Rätsel für Anna",
+      "mode": "dependencies",
+      "texts": [
+        {
+          "text": "Eins\nmit zweiter Zeile",
+          "returns": false,
+          "requires": [
+            4
+          ]
+        },
+        {
+          "text": "Zwei „Grüße“",
+          "returns": true,
+          "requires": []
+        },
+        {
+          "text": "Vier 🎄",
+          "returns": false,
+          "requires": []
+        },
+        {
+          "text": "Drei",
+          "returns": false,
+          "requires": []
+        }
+      ],
+      "pin": {}
+    }
+  ]
+}

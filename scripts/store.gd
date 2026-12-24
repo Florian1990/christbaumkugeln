@@ -5,11 +5,9 @@ signal save_failed
 
 const PATH := "user://christbaum.json"
 
-var model := CalendarModel.new()
-## See Passwords. {} = none.
+var shelf := Shelf.new()
+## PIN of this device, see Passwords. {} = none.
 var pin := {}
-## Whether files are sealed (see Obfuscation). Texts are then only accessible with a PIN.
-var obfuscate := true
 ## language "" = follow the system.
 var settings := {"language": "", "music": 0.5, "sound": 0.8}
 var path := PATH
@@ -32,7 +30,8 @@ func now() -> String:
 
 
 # --- PIN -----------------------------------------------------------------
-# Keeps curious players out of the texts.
+# Keeps curious players out of the management. There is one for the device, and boxes that
+# were given away bring that of their sender along.
 
 func has_pin() -> bool:
 	return not pin.is_empty()
@@ -42,11 +41,9 @@ func set_pin(code: String) -> void:
 	pin = Passwords.create(code)
 
 
-## Only possible for files that are not obfuscated.
 func remove_pin() -> void:
-	if not obfuscate:
-		pin = {}
-		_save_twice()
+	pin = {}
+	save_twice()
 
 
 func check_pin(code: String) -> bool:
@@ -55,42 +52,72 @@ func check_pin(code: String) -> bool:
 	if pin.has("sha256_salt"):
 		# Now that the PIN is known, the detour via the old hash can go.
 		set_pin(code)
-		_save_twice()
+		save_twice()
 	return true
+
+
+## Checks the PIN of a box from somebody else. If this device has a PIN of its own, that
+## one protects the box from now on.
+func unlock(code: String, box: CalendarModel) -> bool:
+	if not Passwords.verify(box.pin, code):
+		return false
+	if has_pin():
+		box.pin = {}
+		save()
+	elif box.pin.has("sha256_salt"):
+		box.pin = Passwords.create(code)
+		save_twice()
+	return true
+
+
+## Files are sealed as soon as a PIN protects anything in them, see Obfuscation.
+func is_sealed() -> bool:
+	return has_pin() or shelf.boxes.any(func(b: CalendarModel) -> bool: return not b.pin.is_empty())
+
+
+## True if the next box would be the first one without protection.
+func should_offer_pin() -> bool:
+	return not has_pin() and not shelf.boxes.any(func(b: CalendarModel) -> bool: return b.pin.is_empty())
 
 
 # --- Import and export ---------------------------------------------------
 
-func export_file(target: String) -> bool:
-	if obfuscate and not has_pin():
-		return false
+## Every box takes its PIN along: that of its sender, or that of this device.
+func export_file(target: String, boxes: Array) -> bool:
 	var data := _header(Migrations.TEXTS)
-	data.merge(model.export_texts())
-	data.pin = pin
-	return _write(target, _finish(data))
+	data.boxes = boxes.map(func(box: CalendarModel) -> Dictionary:
+		var item := box.export_texts()
+		item.pin = box.pin if box.pin else pin
+		return item)
+	return _write(target, _finish(data, data.boxes.any(func(b: Dictionary) -> bool: return not b.pin.is_empty())))
 
 
-## Returns [Migrations.Result, data]; data is ready for import_data() if the result is OK.
+## Returns [Migrations.Result, boxes]; they are ready for add_boxes() if the result is OK.
 func read_export(source: String) -> Array:
 	var data: Variant = _read(source)
 	var result := Migrations.migrate(data, Migrations.TEXTS)
-	if result == Migrations.Result.OK and not CalendarModel.is_export(data):
-		result = Migrations.Result.INVALID
-	if result == Migrations.Result.OK:
-		data.pin = Passwords.checked(data.get("pin"))
-	return [result, data]
+	var boxes: Array[CalendarModel] = []
+	if result != Migrations.Result.OK:
+		return [result, boxes]
+	for item: Variant in (data.boxes if data.get("boxes") is Array else []):
+		var box := CalendarModel.from_export(item)
+		if box == null:
+			return [Migrations.Result.INVALID, []]
+		box.pin = Passwords.checked(item.get("pin"))
+		if box.pin.is_empty() and item.get("pin"):
+			return [Migrations.Result.INVALID, []]  # never drop a protection silently
+		if box.name.is_empty():
+			box.name = source.get_file().get_basename()
+		boxes.append(box)
+	return [result if boxes else Migrations.Result.INVALID, boxes]
 
 
-## A PIN in the file protects its texts here as well. Returns true if it was taken over.
-func import_data(data: Dictionary, replace: bool) -> bool:
-	model.import_texts(data, replace)
-	var adopt: bool = not data.pin.is_empty() and (replace or not has_pin())
-	if adopt:
-		pin = data.pin
-	# What was obfuscated must not end up readable on this disk.
-	obfuscate = obfuscate or data.was_sealed
+func add_boxes(boxes: Array) -> void:
+	for box: CalendarModel in boxes:
+		if box.pin == pin:
+			box.pin = {}  # exported on this device
+		shelf.add(box)
 	save()
-	return adopt
 
 
 # --- Disk ----------------------------------------------------------------
@@ -99,17 +126,12 @@ static func _header(kind: String) -> Dictionary:
 	return {"game": "christbaumkugeln", "kind": kind, "version": Migrations.current_version()}
 
 
-func _finish(data: Dictionary) -> Dictionary:
-	return Obfuscation.seal_file(data) if obfuscate else data
-
-
-func set_obfuscate(on: bool) -> void:
-	obfuscate = on
-	_save_twice()
+static func _finish(data: Dictionary, sealed: bool) -> Dictionary:
+	return Obfuscation.seal_file(data) if sealed else data
 
 
 ## The second time replaces the .bak file, which would still hold the old secrets.
-func _save_twice() -> void:
+func save_twice() -> void:
 	if save():
 		save()
 
@@ -118,9 +140,9 @@ func save() -> bool:
 	if blocked:
 		return false
 	var data := _header(Migrations.SAVE)
-	data.merge({"calendar": model.to_dict(), "pin": pin, "settings": settings})
+	data.merge({"shelf": shelf.to_dict(), "pin": pin, "settings": settings})
 	# Write to the side first, so that a crash never leaves a half-written save.
-	var ok := _write(path + ".tmp", _finish(data))
+	var ok := _write(path + ".tmp", _finish(data, is_sealed()))
 	if ok:
 		if FileAccess.file_exists(path):
 			DirAccess.copy_absolute(path, path + ".bak")
@@ -140,13 +162,13 @@ func load_all() -> void:
 		if result == Migrations.Result.NEWER:
 			blocked = true
 			return
-		if result == Migrations.Result.OK and data.get("calendar") is Dictionary:
+		if result == Migrations.Result.OK and data.get("shelf") is Dictionary:
 			if written_by != Migrations.current_version() and not _archive(original, written_by):
 				# Without a copy of the original, an update must not touch it.
 				blocked = true
 			_apply(data)
 			if Migrations.major(written_by) < Migrations.major(Migrations.current_version()):
-				_save_twice()
+				save_twice()
 			return
 		if source == path and FileAccess.file_exists(path):
 			# Keep the damaged file for rescue attempts instead of overwriting it.
@@ -169,9 +191,8 @@ func archive_path(version: String) -> String:
 
 
 func _apply(data: Dictionary) -> void:
-	model.from_dict(data.calendar)
+	shelf.from_dict(data.shelf)
 	pin = Passwords.checked(data.get("pin"))
-	obfuscate = data.was_sealed
 	var stored: Variant = data.get("settings")
 	if stored is Dictionary:
 		if stored.get("language") in ["", "de", "en"]:

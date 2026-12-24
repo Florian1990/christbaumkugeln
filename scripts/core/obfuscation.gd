@@ -1,20 +1,20 @@
 class_name Obfuscation
 extends RefCounted
-## Makes texts, prerequisites and the PIN in files unreadable for the casual eye.
+## Makes names, texts, prerequisites and PINs in files unreadable for the casual eye.
 ##
 ## This is no protection against people who want to know: the key is part of the game.
 ## A sealed value looks like {"sealed": "<base64>"}; everything else stays readable.
 ## Contents: 16 bytes IV, then AES-256-CBC of (SHA-256 of the value's JSON + this JSON).
 ##
-## A signature over all sealed values notices if one was exchanged or taken out, for
-## example the PIN. It has a key of its own major version, so that a file cannot pass for
-## an older one that had no signature yet.
+## A signature over all sealed values, since version 4 also over their places, notices if
+## one was moved, exchanged or taken out, for example a PIN. It has a key of its own, so
+## that a file cannot pass for an older one that had no signature yet.
 
 ## Changing key, layout or FIELDS makes files unreadable for older versions: MAJOR.
 const KEY := "Christbaumkugeln 3: Du grünst nicht nur zur Sommerzeit"
 const KEY_OF_VERSION_2 := "Christbaumkugeln: O Tannenbaum, wie treu sind deine Blätter"
 const SIGNATURE := "signature"
-const FIELDS: Array[String] = ["text", "requires", "pin"]
+const FIELDS: Array[String] = ["name", "text", "requires", "pin"]
 const SEAL := "sealed"
 
 static var _crypto := Crypto.new()
@@ -23,7 +23,7 @@ static var _crypto := Crypto.new()
 ## Returns a sealed and signed copy of a whole file.
 static func seal_file(data: Dictionary) -> Dictionary:
 	var result: Dictionary = seal(data)
-	result[SIGNATURE] = _sign(result)
+	result[SIGNATURE] = _sign(result, true)
 	return result
 
 
@@ -34,28 +34,29 @@ static func open_file(data: Dictionary, major: int) -> bool:
 	var signature: Variant = data.get(SIGNATURE)
 	data.erase(SIGNATURE)
 	data.was_sealed = sealed
-	if major >= 3 and (sealed or signature != null) and not (signature is String and signature == _sign(data)):
+	if major >= 3 and (sealed or signature != null) and not (signature is String and signature == _sign(data, major >= 4)):
 		return false
 	return unseal(data, KEY if major >= 3 else KEY_OF_VERSION_2)
 
 
-static func _sign(data: Dictionary) -> String:
-	var message := "%s\n%s" % [data.get("kind"), "\n".join(_sealed_values(data))]
+static func _sign(data: Dictionary, places: bool) -> String:
+	var message := "%s\n%s" % [data.get("kind"), "\n".join(_sealed_values(data, "/" if places else ""))]
 	return _crypto.hmac_digest(HashingContext.HASH_SHA256, KEY.to_utf8_buffer(), message.to_utf8_buffer()).hex_encode()
 
 
-static func _sealed_values(data: Variant) -> PackedStringArray:
+## place "" leaves out where the values were found.
+static func _sealed_values(data: Variant, place := "") -> PackedStringArray:
 	var result: PackedStringArray = []
 	if data is Dictionary and data.has(SEAL):
-		result.append(str(data[SEAL]))
+		result.append(place + str(data[SEAL]))
 	elif data is Dictionary:
 		var keys: Array = data.keys().map(str)
 		keys.sort()  # a file with its keys in another order is still the same
 		for key: String in keys:
-			result.append_array(_sealed_values(data.get(key)))
+			result.append_array(_sealed_values(data.get(key), place + key.uri_encode() + "/" if place else ""))
 	elif data is Array:
-		for value: Variant in data:
-			result.append_array(_sealed_values(value))
+		for i: int in data.size():
+			result.append_array(_sealed_values(data[i], place + str(i) + "/" if place else ""))
 	return result
 
 

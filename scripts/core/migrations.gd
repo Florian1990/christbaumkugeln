@@ -17,6 +17,7 @@ enum Result { OK, NEWER, INVALID }
 static var steps: Dictionary = {
 	2: _to_2,
 	3: _to_3,
+	4: _to_4,
 }
 
 
@@ -33,6 +34,30 @@ static func _to_3(data: Dictionary, kind: String) -> void:
 	if kind == SAVE and data.get("settings") is Dictionary:
 		data.was_sealed = data.was_sealed or data.settings.get("obfuscate") == true
 		data.settings.erase("obfuscate")
+
+
+## Texts are kept in boxes. Those there are become the first box; its name stays empty.
+static func _to_4(data: Dictionary, kind: String) -> void:
+	var box := {"name": "", "pin": {}}
+	if kind == TEXTS:
+		for key: String in ["mode", "texts", "pin"]:
+			if data.has(key):
+				box[key] = data[key]
+				data.erase(key)
+		data.boxes = [box]
+	elif data.get("calendar") is Dictionary:
+		# The PIN stays that of the device: it kept the management closed, and still does.
+		box.merge(data.calendar)
+		box.id = 1.0
+		var logbook: Variant = box.get("logbook")
+		box.erase("logbook")
+		if logbook is Array:
+			for record: Variant in logbook:
+				if record is Dictionary:
+					record.box = 1.0
+		var empty: bool = not box.get("entries") is Array or box.entries.is_empty()
+		data.shelf = {"boxes": [] if empty else [box], "active": 1.0, "next_id": 2.0, "logbook": logbook}
+		data.erase("calendar")
 
 
 static func current_version() -> String:

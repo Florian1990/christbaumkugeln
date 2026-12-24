@@ -5,7 +5,7 @@ extends Overlay
 
 func _init() -> void:
 	super("LOGBOOK", true)
-	var records := Store.model.logbook
+	var records := Store.shelf.logbook
 	if records.is_empty():
 		body.add_child(UI.label("LOGBOOK_EMPTY"))
 		return

@@ -232,6 +232,10 @@ static func panel_row(content: Control) -> PanelContainer:
 	return result
 
 
+static func section(heading: String, hint: String, content: Control) -> Control:
+	return panel_row(column([title(heading, 30), label(hint, true), content], 10))
+
+
 static func clear(parent: Node) -> void:
 	for child in parent.get_children():
 		parent.remove_child(child)
