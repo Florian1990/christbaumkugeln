@@ -162,10 +162,11 @@ func drew_on(date: String) -> bool:
 	return logbook.any(func(r: Dictionary) -> bool: return r.date.left(10) == date.left(10))
 
 
-## Hangs all ornaments back on the tree and empties the logbook.
-func reset_progress() -> void:
+## Hangs all ornaments back on the tree.
+func reset_progress(clear_logbook := false) -> void:
 	_forget_draws()
-	logbook.clear()
+	if clear_logbook:
+		logbook.clear()
 	sync_tree()
 
 

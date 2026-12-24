@@ -193,8 +193,15 @@ func run() -> void:
 	await key(KEY_ENTER)
 	await wait()
 
-	# Files, without the native file dialog.
 	var sheet: Management = main.overlays.get_child(0)
+	tabs = main.find_children("*", "TabContainer", true, false)[0]
+	await click(tabs.get_tab_bar().global_position + tabs.get_tab_bar().get_tab_rect(1).get_center())
+	await press("RESET")
+	await shot("14b_reset")
+	await press("RESET")
+	check(model.logbook.size() == 2 and model.tree.size() == 13, "ornaments are back, logbook kept")
+
+	# Files, without the native file dialog.
 	var file := "user://tour_export.json"
 	sheet.export_to(file)
 	await press("OK")

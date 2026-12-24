@@ -132,10 +132,10 @@ const TEXTS := {
 		"{n} texts have been imported. They are protected by the PIN or password from the file."],
 
 	"RESET": ["Von vorn beginnen", "Start over"],
-	"RESET_HINT": ["Hängt alle Kugeln wieder an den Baum und leert das Logbuch. Die Texte bleiben erhalten.",
-		"Puts all ornaments back on the tree and empties the logbook. The texts are kept."],
-	"RESET_ASK": ["Wirklich alle Kugeln zurückhängen und das Logbuch leeren?",
-		"Really put all ornaments back and empty the logbook?"],
+	"RESET_HINT": ["Hängt alle Kugeln wieder an den Baum. Die Texte bleiben erhalten, auf Wunsch auch das Logbuch.",
+		"Puts all ornaments back on the tree. The texts are kept, and so is the logbook if you like."],
+	"RESET_ASK": ["Wirklich alle Kugeln zurückhängen?", "Really put all ornaments back?"],
+	"RESET_LOGBOOK": ["Auch das Logbuch leeren", "Empty the logbook as well"],
 
 	"BLOCKED_TITLE": ["Bitte aktualisieren", "Please update"],
 	"BLOCKED": ["Der Spielstand stammt aus einer neueren Version des Spiels oder ließ sich nicht sichern. Damit nichts verloren geht, bleibt er unverändert. Bitte aktualisiere das Spiel.",

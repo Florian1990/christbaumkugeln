@@ -171,12 +171,18 @@ func _create_pin() -> void:
 
 
 func _reset() -> void:
-	_open(Message.new("RESET", "RESET_ASK", [
+	var clear := CheckBox.new()
+	clear.text = "RESET_LOGBOOK"
+	clear.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var question := Message.new("RESET", "RESET_ASK", [
 		["RESET", "", func() -> void:
-			Store.model.reset_progress()
+			Store.model.reset_progress(clear.button_pressed)
 			Store.save()
 			_refresh()],
-		["CANCEL", "QuietButton", Callable()]]))
+		["CANCEL", "QuietButton", Callable()]])
+	question.body.add_child(clear)
+	question.body.move_child(clear, -2)  # above the buttons
+	_open(question)
 
 
 func _export() -> void:

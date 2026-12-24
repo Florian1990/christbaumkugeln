@@ -150,7 +150,9 @@ func test_editing_during_the_season() -> void:
 	for slot: int in before:
 		check(model.tree[slot] == before[slot], "others keep their place")
 	model.reset_progress()
-	check(model.tree.size() == 6 and model.logbook.is_empty(), "reset")
+	check(model.tree.size() == 6 and model.logbook.size() == 1, "reset keeps the logbook")
+	model.reset_progress(true)
+	check(model.tree.size() == 6 and model.logbook.is_empty(), "unless it is to be emptied")
 
 
 func test_daily_hint() -> void:

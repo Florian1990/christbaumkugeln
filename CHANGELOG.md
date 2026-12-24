@@ -2,6 +2,11 @@
 
 Versionen nach [SemVer](docs/VERSIONING.md).
 
+## 3.3.0
+
+- „Von vorn beginnen“ hängt die Kugeln zurück und behält das Logbuch. Geleert wird es nur noch, wenn man
+  das eigens ankreuzt.
+
 ## 3.2.1
 
 - Linux: Das als Flatpak installierte Spiel startet nun auch über das Startmenü.
