@@ -30,13 +30,12 @@ appstreamcli validate --no-net "$share/metainfo/$id.metainfo.xml"
 appstreamcli compose --prefix=/ --origin="$id" --components="$id" --result-root="$app/files" \
   --data-dir="$share/app-info/xmls" --icons-dir="$share/app-info/icons/flatpak" "$app/files"
 cp flatpak/metadata "$app/metadata"
-# Everything the desktop may see outside of the sandbox.
+# Everything the desktop may see outside of the sandbox. Flatpak itself puts "flatpak run"
+# into the Exec line when installing, so the desktop file must stay as it is.
 for part in applications icons metainfo; do
   mkdir -p "$app/export/share"
   cp -r "$share/$part" "$app/export/share/"
 done
-sed -i "s|^Exec=.*|Exec=/usr/bin/flatpak run --branch=stable --arch=x86_64 --command=christbaumkugeln $id|; \$aX-Flatpak=$id" \
-  "$app/export/share/applications/$id.desktop"
 
 GNUPGHOME=$(mktemp -d)
 export GNUPGHOME

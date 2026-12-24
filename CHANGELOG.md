@@ -2,6 +2,10 @@
 
 Versionen nach [SemVer](docs/VERSIONING.md).
 
+## 3.2.1
+
+- Linux: Das als Flatpak installierte Spiel startet nun auch über das Startmenü.
+
 ## 3.2.0
 
 - Linux: Installation und Updates als Flatpak, zum Beispiel über GNOME Software.
