@@ -224,6 +224,16 @@ static func scroll(content: Control) -> ScrollContainer:
 	return result
 
 
+## As high as the text, but at most this many lines; the rest can be scrolled.
+static func growing(text: Label, max_lines: int) -> ScrollContainer:
+	var result := scroll(text)
+	var fit := func() -> void:
+		var height := text.get_combined_minimum_size().y
+		result.custom_minimum_size.y = minf(height, max_lines * (text.get_line_height() + text.get_theme_constant("line_spacing")))
+	text.minimum_size_changed.connect(fit)
+	return result
+
+
 static func panel_row(content: Control) -> PanelContainer:
 	var result := PanelContainer.new()
 	result.theme_type_variation = "Row"

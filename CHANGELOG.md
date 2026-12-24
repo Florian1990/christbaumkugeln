@@ -2,6 +2,10 @@
 
 Versionen nach [SemVer](docs/VERSIONING.md).
 
+## 4.1.0
+
+- Die Liste der Texte zeigt längere Texte vollständig, sehr lange lassen sich dort scrollen.
+
 ## 4.0.0
 
 - Mehrere **Kisten** mit Christbaumkugeln: In der Verwaltung lassen sie sich anlegen, benennen und an den

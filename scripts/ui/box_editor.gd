@@ -2,6 +2,9 @@ class_name BoxEditor
 extends Overlay
 ## Everything about one box: its name, its texts and their order.
 
+## Longer texts can be scrolled in the list.
+const MAX_LINES := 8
+
 var _box: CalendarModel
 var _name := LineEdit.new()
 var _list := UI.column([], 12)
@@ -66,10 +69,7 @@ func _fill_list() -> void:
 		number.autowrap_mode = TextServer.AUTOWRAP_OFF
 		number.custom_minimum_size.x = 48
 
-		var preview := UI.user_text(entry.text)
-		preview.max_lines_visible = 2
-		preview.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		var details := UI.column([preview], 4)
+		var details := UI.column([UI.growing(UI.user_text(entry.text), MAX_LINES)], 4)
 		var badges := _badges(entry)
 		if badges:
 			details.add_child(UI.label(badges, true))
