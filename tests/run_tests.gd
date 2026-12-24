@@ -273,8 +273,9 @@ func test_gifts() -> void:
 	check(friend.shelf.boxes.size() == 2 and gift.name == "A" and gift.pin == giver.pin, "locked by the giver")
 	check(not friend.has_pin() and friend.is_sealed() and friend.should_offer_pin(), "own device stays open")
 	check(friend.shelf.draw(0, DAY).has("text"), "but can be played")
+	# With quotes, because sealed values may contain T1 by chance.
 	var saved := FileAccess.get_file_as_string(friend.path)
-	check(not saved.contains("T1") and not saved.contains('"A"'), "texts and names sealed")
+	check(not saved.contains('"T1"') and not saved.contains('"A"'), "texts and names sealed")
 	check(not friend.unlock("0815", gift) and friend.unlock("4711", gift), "opens with the PIN of the giver")
 	check(gift.pin == giver.pin, "and stays locked")
 
@@ -288,11 +289,11 @@ func test_gifts() -> void:
 	friend.shelf.remove(2)
 	friend.save_twice()
 	for path: String in [friend.path, friend.path + ".bak"]:
-		check(FileAccess.get_file_as_string(path).contains("T1"), "nothing locked, nothing sealed")
+		check(FileAccess.get_file_as_string(path).contains('"T1"'), "nothing locked, nothing sealed")
 	friend.set_pin("0815")
 	friend.save_twice()
 	for path: String in [friend.path, friend.path + ".bak"]:
-		check(not FileAccess.get_file_as_string(path).contains("T1"), "sealed with a PIN: " + path)
+		check(not FileAccess.get_file_as_string(path).contains('"T1"'), "sealed with a PIN: " + path)
 
 	friend.pin = {}
 	friend.export_file(file, friend.shelf.boxes)
