@@ -1,5 +1,5 @@
 // Tests the version for browsers in Chromium: the rules (tests/run_tests.gd), start, playing offline,
-// updates and two windows at once. Run after "tools/build_web.sh" and "tools/build_web.sh tests":
+// updates, sound and two windows at once. Run after "tools/build_web.sh" and "tools/build_web.sh tests":
 //   node tools/test_web.cjs
 // Needs Node and Playwright (npm install playwright-core). CHROME: path of the browser, if
 // Playwright did not install one itself. Writes dist/web.png.
@@ -73,6 +73,53 @@ async function testRules(browser) {
   server.close();
 }
 
+/** Sound that got stuck, like in Safari after a break, has to come back without a tap. */
+async function testSound(browser) {
+  const server = await serve('web');
+  const context = await browser.newContext({ hasTouch: true, isMobile: true });
+  await context.addInitScript(() => {
+    const Original = window.AudioContext;
+    window.stuck = false;
+    window.AudioContext = class extends Original {
+      constructor(...options) {
+        super(...options);
+        window.sound = this;
+      }
+      get currentTime() { return window.stuck ? 1 : super.currentTime; }
+      suspend() {
+        window.stuck = false;
+        return super.suspend();
+      }
+    };
+  });
+  const page = await open(context, server.url);
+  await started(page);
+  await page.touchscreen.tap(5, 300);
+  const plays = () => page.waitForFunction(() => sound.state === 'running' && !stuck, null, { timeout: 8000 });
+  await plays();
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { stuck = true; });
+  await plays();
+  check(true, 'sound that stands still is woken');
+  await page.evaluate(() => sound.suspend());
+  await plays();
+  check(true, 'sound that was interrupted is woken');
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(2500);
+  check(await page.evaluate(() => sound.state) === 'suspended', 'silent in the background');
+  await page.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await plays();
+  check(true, 'and back again afterwards');
+  await context.close();
+  server.close();
+}
+
 async function testPage(browser) {
   const server = await serve('web');
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -123,7 +170,7 @@ async function testPage(browser) {
     executablePath: process.env.CHROME || undefined,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
-  const results = await Promise.allSettled([testRules(browser), testPage(browser)]);
+  const results = await Promise.allSettled([testRules(browser), testPage(browser), testSound(browser)]);
   for (const result of results) if (result.status === 'rejected') check(false, result.reason.stack);
   await browser.close();
   process.exit(failed ? 1 : 0);

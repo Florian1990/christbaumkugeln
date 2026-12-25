@@ -28,7 +28,7 @@ mkdir -p "$out/noble"
 godot --headless --path . "--export-$mode" "$preset" "$out/index.html"
 test -s "$out/index.wasm" && test -s "$out/index.pck"
 rm -f "$out/index.png"  # Godot's own picture for the start, not used by web/shell.html
-cp web/{start,bridge,argon2,sw}.js web/manifest.webmanifest web/icon-*.png "$out/"
+cp web/{start,bridge,audio,argon2,sw}.js web/manifest.webmanifest web/icon-*.png "$out/"
 # argon2.js and what it imports
 tar -xzf "dist/hashes-$noble.tgz" -C "$out/noble" --strip-components=1 \
   package/{argon2,blake2,_blake,_md,_u64,utils}.js package/LICENSE

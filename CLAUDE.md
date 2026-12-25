@@ -54,7 +54,7 @@ tools/smoke_windows.sh                                       # Windows-Build unt
 - `addons/argon2` ist eine GDExtension in C mit der Klasse `Argon2`, aufgerufen über `ClassDB`. Im
   Repository liegt nur die Anbindung.
 - PWA: `Web` (`scripts/web.gd`) ruft `web/bridge.js` auf und gilt nur, wenn `Web.active()`. Argon2 kommt dort aus
-  `web/argon2.js`. `web/start.js` startet das Spiel, `web/sw.js` hält genau eine vollständige Version offline;
+  `web/argon2.js`. `web/audio.js` hält den Ton wach, `web/start.js` startet das Spiel, `web/sw.js` hält genau eine vollständige Version offline;
   `tools/build_web.sh` trägt Dateien und Prüfsummen ein. Zwei Fenster gleichzeitig verhindert ein Web Lock.
 - `.claude/skills/christbaum-export` ist ein Skill für Nutzer, der Exportdateien erstellt, für Claude Code
   und Grok Build (liest `.claude/skills` ebenfalls). Er bleibt ohne Godot benutzbar, nur mit Python 3.
