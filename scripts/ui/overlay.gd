@@ -43,7 +43,9 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	# Keep the sheet above the on-screen keyboard.
 	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
-		var keyboard := DisplayServer.virtual_keyboard_get_height() * size.y / maxf(1, get_window().size.y)
+		var part := Web.keyboard() if Web.active() \
+			else DisplayServer.virtual_keyboard_get_height() / maxf(1, get_window().size.y)
+		var keyboard := part * size.y
 		if not is_equal_approx(_centre.offset_bottom, -keyboard):
 			_centre.offset_bottom = -keyboard
 			_fit()

@@ -147,12 +147,23 @@ func _export() -> void:
 
 
 func _choose_target(boxes: Array) -> void:
-	Importer.choose_file(get_parent(), FileDialog.FILE_MODE_SAVE_FILE, export_to.bind(boxes))
+	if not Web.active():
+		Importer.choose_file(get_parent(), FileDialog.FILE_MODE_SAVE_FILE, export_to.bind(boxes))
+		return
+	var written := Web.save_file(tr("FILE_NAME"), Store.export_file.bind(boxes), func(kept: bool) -> void:
+		if kept and is_inside_tree():
+			_show_exported(true, boxes))
+	if not written:
+		_show_exported(false, boxes)
 
 
 func export_to(file: String, boxes: Array) -> void:
+	_show_exported(Store.export_file(file, boxes), boxes)
+
+
+func _show_exported(ok: bool, boxes: Array) -> void:
 	var text := "EXPORT_FAILED"
-	if Store.export_file(file, boxes):
+	if ok:
 		var open := boxes.any(func(b: CalendarModel) -> bool: return b.pin.is_empty() and not Store.has_pin())
 		text = "EXPORT_OPEN" if open else "EXPORT_DONE"
 	_open(Message.new("EXPORT", text))

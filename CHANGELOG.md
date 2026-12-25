@@ -2,6 +2,13 @@
 
 Versionen nach [SemVer](docs/VERSIONING.md).
 
+## 4.2.0
+
+- Neu für **Handy, Tablet und Browser**: Das Spiel läuft unter
+  <https://florian1990.github.io/christbaumkugeln/spielen/>, lässt sich von dort als App installieren und
+  funktioniert danach auch ohne Internet. Updates kommen von selbst.
+- Kisten lassen sich zwischen allen Geräten austauschen, auch verschlossene. Das Dateiformat bleibt gleich.
+
 ## 4.1.0
 
 - Die Liste der Texte zeigt längere Texte vollständig, sehr lange lassen sich dort scrollen.

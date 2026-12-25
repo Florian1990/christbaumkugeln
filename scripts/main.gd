@@ -64,10 +64,22 @@ func _ready() -> void:
 	if Store.blocked:
 		_note.hide()
 		var reason := "BLOCKED" if Passwords.available() else "INCOMPLETE"
-		var message := Message.new(reason + "_TITLE", reason, [["QUIT", "", Callable()]])
-		message.closed.connect(get_tree().quit)
+		var message := Message.new(reason + "_TITLE", reason, [["RELOAD" if Web.active() else "QUIT", "", Callable()]])
+		message.closed.connect(Web.js().reload if Web.active() else get_tree().quit)
 		open(message)
+	elif Web.active():
+		_greet_browser()
 	_look_for_update()
+
+
+func _greet_browser() -> void:
+	Web.on_back(func() -> void:
+		if not _go_back():
+			Web.js().leave())
+	if InstallSheet.possible() and Web.js().installHint():
+		open(InstallSheet.new())
+	if not OS.is_userfs_persistent():
+		open(Message.new("SAVE", "NOT_KEPT"))
 
 
 func _look_for_update() -> void:
@@ -82,7 +94,7 @@ func _look_for_update() -> void:
 
 ## The window should fit on small laptop screens as well.
 func _fit_window() -> void:
-	if OS.has_feature("mobile") or get_window().mode != Window.MODE_WINDOWED:
+	if OS.has_feature("mobile") or Web.active() or get_window().mode != Window.MODE_WINDOWED:
 		return
 	var screen := DisplayServer.screen_get_usable_rect(get_window().current_screen)
 	var height := int(clampf(screen.size.y * 0.88, 480, 1152))
@@ -185,7 +197,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F11:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F11 and not Web.active():
 		var full := get_window().mode == Window.MODE_FULLSCREEN
 		get_window().mode = Window.MODE_WINDOWED if full else Window.MODE_FULLSCREEN
 

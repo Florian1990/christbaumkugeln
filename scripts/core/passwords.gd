@@ -17,9 +17,10 @@ const MAX_MEMORY_KIB := 262144
 const MAX_PASSES := 10
 
 
-## False if the library next to the program is missing.
+## False if the library next to the program is missing. In the browser web/argon2.js does the
+## same work; the page does not start the game without it.
 static func available() -> bool:
-	return ClassDB.class_exists("Argon2")
+	return Web.active() or ClassDB.class_exists("Argon2")
 
 
 static func create(password: String) -> Dictionary:
@@ -32,6 +33,8 @@ static func verify(record: Dictionary, password: String) -> bool:
 	var secret := password
 	if record.has("sha256_salt"):
 		secret = (record.sha256_salt + password).sha256_text()
+	if Web.active():
+		return Web.js().verify(secret, record.hash)
 	return ClassDB.class_call_static("Argon2", "verify", secret, record.hash)
 
 
@@ -58,4 +61,6 @@ static func checked(value: Variant) -> Dictionary:
 
 static func _hash(secret: String) -> String:
 	var salt := Crypto.new().generate_random_bytes(16).hex_encode()
+	if Web.active():
+		return Web.js().hash(secret, salt, MEMORY_KIB, PASSES)
 	return ClassDB.class_call_static("Argon2", "hash", secret, salt, MEMORY_KIB, PASSES)

@@ -7,6 +7,7 @@ signal accepted
 var _check: Callable  # invalid = create a new one
 var _fields: Array[LineEdit] = []
 var _error := UI.label(" ", true)
+var _busy := false
 
 
 static func create() -> PinDialog:
@@ -60,7 +61,11 @@ func _ready() -> void:
 
 
 func _submit() -> void:
+	if _busy:
+		return
 	var code := _fields[0].text
+	if _check.is_valid():
+		await _show_waiting()
 	if _check.is_valid():
 		if not _check.call(code):
 			_error.text = "PIN_WRONG"
@@ -74,7 +79,25 @@ func _submit() -> void:
 		if code != _fields[1].text:
 			_error.text = "PIN_MISMATCH"
 			return
+		await _show_waiting()
 		Store.set_pin(code)
 		Store.save_twice()
 	close()
 	accepted.emit()
+
+
+## In the browser a phone needs a few seconds for Argon2id, during which nothing moves.
+func _show_waiting() -> void:
+	if not Web.active():
+		return
+	_busy = true
+	_error.text = "PIN_CHECKING"
+	for i in 2:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	_busy = false
+
+
+func request_close() -> void:
+	if not _busy:
+		super()

@@ -1,6 +1,6 @@
 #!/bin/bash
-# Packs dist/linux as Flatpak and writes the website with the package repository to
-# dist/pages. Run after tools/build.sh.
+# Packs dist/linux as Flatpak and writes the website with the package repository and the game for
+# browsers (dist/web) to dist/pages. Run after tools/build.sh.
 # Needs:
 #   Ubuntu: apt-get install flatpak ostree appstream appstream-compose desktop-file-utils gnupg
 #   Fedora: dnf install flatpak ostree appstream appstream-compose desktop-file-utils gnupg2
@@ -52,6 +52,8 @@ flatpak build-export --gpg-sign="$key" --gpg-homedir="$GNUPGHOME" --disable-sand
   --subject="Christbaumkugeln $version" "$pages/repo" "$app" stable
 flatpak build-update-repo --gpg-sign="$key" --gpg-homedir="$GNUPGHOME" --title=Christbaumkugeln "$pages/repo"
 cp flatpak/index.html "$pages/"
+# Never rename this folder: installed web apps look for their updates there.
+cp -r dist/web "$pages/spielen"
 cat > "$pages/Christbaumkugeln.flatpakref" <<R
 [Flatpak Ref]
 Title=Christbaumkugeln

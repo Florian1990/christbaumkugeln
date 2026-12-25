@@ -19,6 +19,9 @@ func _init() -> void:
 	body.add_child(_volume("SOUND", "sound"))
 	if Updater.supported():
 		body.add_child(UpdateSettings.new())
+	if InstallSheet.possible():
+		body.add_child(UI.row([UI.button("INSTALL", func() -> void:
+			get_parent().add_child(InstallSheet.new()), "GreenButton")]))
 	body.add_child(UI.label("Version " + Migrations.current_version(), true))
 	closed.connect(Store.save)
 

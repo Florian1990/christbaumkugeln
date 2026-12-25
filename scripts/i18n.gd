@@ -52,6 +52,16 @@ const TEXTS := {
 	"UPDATE_LOADING": ["Das Update wird heruntergeladen …", "Downloading the update …"],
 	"UPDATE_FAILED": ["Das Update konnte nicht heruntergeladen oder gestartet werden.", "The update could not be downloaded or started."],
 
+	"INSTALL": ["Auf dem Gerät installieren", "Install on this device"],
+	"INSTALL_WHY": ["Mit einem eigenen Symbol startet das Spiel wie eine App, auch ohne Internet. Installiere es am besten vor dem ersten Spielen: Auf manchen Geräten hat das installierte Spiel einen eigenen Spielstand, und der im Browser kann nach längerer Pause verloren gehen.",
+		"With an icon of its own the game starts like an app, even without internet. Best install it before you play for the first time: on some devices the installed game has its own saved game, and the one in the browser may get lost after a longer break."],
+	"INSTALL_IOS": ["Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Spiele danach über das neue Symbol.",
+		"Tap “Share” in Safari and then “Add to Home Screen”. Afterwards, play with the new icon."],
+	"INSTALL_MENU": ["Wähle im Menü des Browsers „App installieren“ oder „Zum Startbildschirm hinzufügen“.",
+		"Choose “Install app” or “Add to Home screen” in the menu of the browser."],
+	"NOT_KEPT": ["Dieser Browser speichert nichts, vielleicht wegen eines privaten Fensters. Beim Schließen geht der Spielstand verloren.",
+		"This browser keeps nothing, perhaps because of a private window. The saved game is lost when you close it."],
+
 	"MANAGE": ["Verwaltung", "Manage"],
 	"TAB_BOXES": ["Kisten", "Boxes"],
 	"TAB_FILES": ["Schutz und Dateien", "Protection and files"],
@@ -115,6 +125,7 @@ const TEXTS := {
 	"PIN_NEW": ["Neue PIN oder neues Passwort", "New PIN or password"],
 	"PIN_REPEAT": ["Wiederholen", "Repeat"],
 	"PIN_WRONG": ["Das stimmt leider nicht.", "That is not right."],
+	"PIN_CHECKING": ["Einen Moment bitte …", "One moment please …"],
 	"PIN_FORMAT": ["Bitte mindestens 4 Zeichen eingeben.", "Please enter at least 4 characters."],
 	"PIN_ADVICE": ["Mindestens 4 Zeichen, länger ist sicherer. Ohne PIN kommt niemand mehr in die Verwaltung, also gut merken!",
 		"At least 4 characters, longer is safer. Without the PIN nobody can open the management any more, so remember it well!"],
@@ -162,6 +173,7 @@ const TEXTS := {
 	"INCOMPLETE": ["Neben dem Programm fehlt die Argon2-Bibliothek. Bitte entpacke alle Dateien des Spiels in denselben Ordner.",
 		"The Argon2 library is missing next to the program. Please unpack all files of the game into the same folder."],
 	"QUIT": ["Beenden", "Quit"],
+	"RELOAD": ["Neu laden", "Reload"],
 	"SAVE_FAILED": ["Der Spielstand konnte nicht gespeichert werden. Ist der Datenträger voll oder schreibgeschützt?",
 		"The game could not be saved. Is the disk full or read-only?"],
 }

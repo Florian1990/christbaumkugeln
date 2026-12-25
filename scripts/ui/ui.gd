@@ -11,6 +11,8 @@ const RED := Color("9c2326")
 const GREEN := Color("23603a")
 
 static var _title_font: Font
+static var _emoji: FontFile
+static var _text_scale := 1.0
 
 
 static func make_theme() -> Theme:
@@ -20,7 +22,9 @@ static func make_theme() -> Theme:
 
 	var theme := Theme.new()
 	theme.default_font = body
-	theme.default_font_size = 27
+	# On a phone the whole width of the picture is only as wide as a thumb is long.
+	_text_scale = 1.18 if Web.active() and Web.js().small() else 1.0
+	theme.default_font_size = roundi(27 * _text_scale)
 	for type: String in ["Label", "CheckBox", "LineEdit", "TextEdit", "OptionButton"]:
 		theme.set_color("font_color", type, INK)
 	for state: String in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
@@ -98,6 +102,13 @@ static func _font(file: String, extension: String) -> Font:
 	var font: FontFile = load("res://assets/fonts/%s.woff2" % file)
 	var more: FontFile = load("res://assets/fonts/%s.woff2" % extension)
 	font.fallbacks = [more] as Array[Font]
+	# Elsewhere Godot finds emojis among the fonts of the system.
+	if Web.active():
+		if _emoji == null:
+			_emoji = FontFile.new()
+			_emoji.data = FileAccess.get_file_as_bytes("/tmp/twemoji.woff2")  # from web/start.js
+		if not _emoji.data.is_empty():
+			font.fallbacks = [more, _emoji] as Array[Font]
 	return font
 
 
@@ -167,7 +178,7 @@ static func label(text: String, faint := false) -> Label:
 	result.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if faint:
 		result.add_theme_color_override("font_color", FAINT)
-		result.add_theme_font_size_override("font_size", 22)
+		result.add_theme_font_size_override("font_size", roundi(22 * _text_scale))
 	return result
 
 
@@ -254,6 +265,9 @@ static func clear(parent: Node) -> void:
 
 ## Space that notches and rounded corners need: (left, top, right, bottom) in UI units.
 static func safe_margins(control: Control) -> Vector4:
+	if Web.active():
+		var view := control.get_viewport_rect().size
+		return Web.insets() * Vector4(view.x, view.y, view.x, view.y)
 	if not OS.has_feature("mobile"):
 		return Vector4.ZERO
 	var window := Vector2(control.get_window().size)

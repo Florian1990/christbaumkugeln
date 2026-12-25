@@ -1,6 +1,7 @@
 #!/bin/bash
 # Tests the game and builds in dist: christbaumkugeln-<version>-{linux,windows}.zip and
-# the Windows installer christbaumkugeln-<version>.msi (for one user, not signed).
+# the Windows installer christbaumkugeln-<version>.msi (for one user, not signed), and the version
+# for browsers in dist/web.
 # Works on Linux; needs godot 4.7.2 in the PATH and its export templates, python3 and:
 #   Ubuntu: apt-get install curl gcc gcc-mingw-w64-x86-64 wixl zip
 #   Fedora: dnf install curl gcc mingw64-gcc mingw64-winpthreads-static msitools zip
@@ -29,4 +30,5 @@ for platform in linux windows; do
 done
 rm -f "dist/christbaumkugeln-$version.msi"
 wixl -a x64 -D "Version=$version" -D Source=dist/windows -o "dist/christbaumkugeln-$version.msi" installer/christbaumkugeln.wxs
+tools/build_web.sh
 ls -lh dist/*"$version"*

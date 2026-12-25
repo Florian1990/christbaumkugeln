@@ -3,10 +3,15 @@
 Ein kleines Spiel, ein bisschen wie ein Adventskalender: Am Christbaum hängt für jeden
 hinterlegten Text eine Kugel. Wer eine abnimmt, bekommt den Text zu lesen.
 
-Läuft unter Linux und Windows, gebaut mit [Godot](https://godotengine.org) 4.7.2.
+Läuft auf Handy und Tablet, im Browser, unter Linux und Windows, gebaut mit [Godot](https://godotengine.org) 4.7.2.
 
 ## Installieren
 
+- **Handy und Tablet**: [im Browser öffnen](https://florian1990.github.io/christbaumkugeln/spielen/) und
+  als App installieren, am besten vor dem ersten Spielen. iPhone und iPad: in Safari *Teilen → Zum
+  Home-Bildschirm*. Android: in Chrome *App installieren* oder *Zum Startbildschirm hinzufügen*. Danach
+  läuft das Spiel auch ohne Internet. Neue Versionen lädt es im Hintergrund und benutzt sie ab dem
+  nächsten Start.
 - **Linux** (Fedora und andere mit Flatpak): auf der
   [Webseite](https://florian1990.github.io/christbaumkugeln/) „Installieren" wählen und die Datei mit
   GNOME Software öffnen. Updates kommen danach wie bei anderen Programmen.
@@ -105,6 +110,10 @@ kopieren.
 - Flatpak: `~/.var/app/io.github.florian1990.Christbaumkugeln/data/Christbaumkugeln/christbaum.json`
 - Linux ohne Installation: `~/.local/share/Christbaumkugeln/christbaum.json`
 - Windows: `%APPDATA%\Christbaumkugeln\christbaum.json`
+- Browser und Handy: im Speicher des Browsers (IndexedDB), nicht als Datei. Wer die Websitedaten löscht,
+  löscht auch den Spielstand. Auf iPhone und iPad hat die installierte App einen eigenen; den in Safari
+  kann das System nach sieben Tagen ohne Nutzung löschen. Kisten lassen sich per Export sichern,
+  Fortschritt und Logbuch nicht.
 
 Wer vom ZIP zum Flatpak wechselt, kopiert den Ordner einmal:
 
@@ -122,8 +131,9 @@ Daneben liegen `.bak` (der vorige Stand) und nach einem Update `christbaum.v<Ver
 addons/argon2/build.sh linux  # einmal nach dem Klonen: lädt und baut Argon2, braucht gcc
 godot --path . --import       # danach einmal
 godot --path .                # starten
-tools/build.sh                # testen, dann ZIPs und MSI nach dist/ (unter Linux)
+tools/build.sh                # testen, dann ZIPs, MSI und Web-Version nach dist/ (unter Linux)
 tools/build_flatpak.sh        # danach: Flatpak mit Paketquelle nach dist/pages
+tools/build_web.sh            # nur die Version für Browser und Handys nach dist/web
 tools/test_updater.sh         # testet die Updates gegen ein nachgestelltes GitHub
 tools/ui_tour.sh              # spielt mit Mausklicks durch, Screenshots nach dist/shots
 tools/smoke_windows.sh        # startet den Windows-Build unter Wine (als root nur bei Wine vor Version 10)
@@ -134,9 +144,10 @@ tools/smoke_windows.sh        # startet den Windows-Build unter Wine (als root n
 | `addons/argon2` | Bibliothek für das sichere Ablegen von PIN und Passwort |
 | `scripts/core` | Spielregeln und Datenmigration, ohne Oberfläche |
 | `scripts/ui` | Fenster und Aussehen |
+| `web`, `scripts/web.gd` | Seite, Offline-Betrieb und Brücke zum Browser |
 | `scripts/store.gd` | Speichern, Laden, PIN, Import und Export |
 | `scripts/updater.gd` | Updates suchen, laden und installieren |
-| `installer`, `flatpak` | Beschreibung von MSI und Flatpak |
+| `installer`, `flatpak` | Beschreibung von MSI und Flatpak, Webseite |
 | `scripts/room.gd` | Zimmer, Lichter und Plätze der Kugeln |
 | `.claude/skills` | Skill für Agenten, der Exportdateien erstellt |
 | `tools` | Builds sowie die Skripte, die Klänge und Hilfsgrafiken erzeugen |
@@ -144,16 +155,12 @@ tools/smoke_windows.sh        # startet den Windows-Build unter Wine (als root n
 Vor Änderungen am Datenformat bitte [docs/VERSIONING.md](docs/VERSIONING.md) lesen, zum Veröffentlichen
 [docs/RELEASE.md](docs/RELEASE.md).
 
-### Android
-
-Vorbereitet, aber noch nicht gebaut oder getestet: Touch-Bedienung, Hochformat, Zurück-Taste,
-Bildschirmtastatur, Kameraaussparung und Texturformate sind berücksichtigt. Es fehlen das
-Android-SDK, die Argon2-Bibliothek für ARM (`addons/argon2`), eine Exportvorlage „Android" in Godot und ein Schlüssel zum Signieren
-([Anleitung](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html)).
+Die Web-Version ausprobieren: `python3 -m http.server -d dist/web` und <http://localhost:8000> öffnen. Auf
+einem Handy im selben Netz geht das nicht, Offline-Betrieb und Installation verlangen HTTPS.
 
 ## Rechte
 
 Das Spiel steht unter der [MIT-Lizenz](LICENSE). Die Vorlagen der Bilder hat Gemini erzeugt.
 
-Godot steht ebenfalls unter MIT, die Lizenztexte liegen den fertigen Paketen bei. Argon2 steht unter CC0 oder Apache 2.0 und wird beim Bauen geladen (`addons/argon2`). Die Schriften Berkshire Swash und Lora stehen unter der SIL Open Font License (`assets/fonts`).
+Godot steht ebenfalls unter MIT, die Lizenztexte liegen den fertigen Paketen bei. Argon2 steht unter CC0 oder Apache 2.0 und wird beim Bauen geladen (`addons/argon2`). Die Web-Version enthält stattdessen [noble-hashes](https://github.com/paulmillr/noble-hashes) (MIT) und als Emoji-Schrift [Twemoji](https://github.com/mozilla/twemoji-colr) (OFL, Bilder CC-BY 4.0). Die Schriften Berkshire Swash und Lora stehen unter der SIL Open Font License (`assets/fonts`).
 Alle Klänge erzeugt `tools/make_audio.py`; die Melodie ist „O Tannenbaum" (gemeinfrei).
