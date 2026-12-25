@@ -15,6 +15,8 @@
   html, body { position: fixed; inset: 0; margin: 0; overflow: hidden; background: #170e0a; touch-action: none;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   canvas { display: block; outline: none; }
+  /* Godot's fields for the on-screen keyboard, behind the canvas. Hiding them would close the keyboard. */
+  body > input:has(~ canvas), body > textarea:has(~ canvas) { display: block !important; }
   #status { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
     justify-content: center; gap: 1.5rem; padding: 2rem; background: #170e0a; color: #fbf1dc;
     font: 1.1rem/1.5 Georgia, serif; text-align: center; }

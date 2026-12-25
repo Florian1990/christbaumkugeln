@@ -68,5 +68,8 @@ func request_close() -> void:
 
 
 func close() -> void:
+	# A text field that disappears together with its sheet leaves the keyboard open.
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		DisplayServer.virtual_keyboard_hide()
 	closed.emit()
 	queue_free()

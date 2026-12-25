@@ -1,8 +1,8 @@
 // Tests the version for browsers in Chromium: the rules (tests/run_tests.gd), start, playing offline,
-// updates, sound and two windows at once. Run after "tools/build_web.sh" and "tools/build_web.sh tests":
+// updates, sound, keyboard and two windows at once. Run after "tools/build_web.sh" and "tools/build_web.sh tests":
 //   node tools/test_web.cjs
 // Needs Node and Playwright (npm install playwright-core). CHROME: path of the browser, if
-// Playwright did not install one itself. Writes dist/web.png.
+// Playwright did not install one itself. Writes dist/web*.png.
 const { createHash } = require('crypto');
 const { readFileSync, existsSync } = require('fs');
 const { createServer } = require('http');
@@ -120,6 +120,60 @@ async function testSound(browser) {
   server.close();
 }
 
+/** The caret and the on-screen keyboard while a PIN is entered. Taps where things are in a window of 390 x 664. */
+async function testKeyboard(browser) {
+  const server = await serve('web');
+  const context = await browser.newContext({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, locale: 'de-DE' });
+  await context.addInitScript(() => {
+    localStorage.setItem('christbaumkugeln-install-hint', '1');
+    // Chromium has no on-screen keyboard here: pretend that it covers the lower part.
+    window.typing = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName);
+    Object.defineProperty(visualViewport, 'height', { get: () => (typing() ? 364 : 664) });
+    window.events = [];
+    document.addEventListener('focusout', (event) => events.push(event.target.tagName));
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('canvas').addEventListener('blur', () => events.push('the game lost its focus'));
+    });
+  });
+  const page = await open(context, server.url);
+  await started(page);
+  await page.waitForTimeout(700);
+  const tap = async (x, y, time = 600) => {
+    await page.touchscreen.tap(x, y);
+    await page.waitForTimeout(time);
+  };
+  const seen = () => page.evaluate(() => events.splice(0).join());
+  const typing = () => page.evaluate(() => typing());
+  const enter = async (pin) => {
+    await page.keyboard.type(pin, { delay: 40 });
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(2500);
+  };
+  await tap(332, 23);  // management
+  await tap(180, 100);  // protection and files
+  await tap(96, 250);  // set PIN
+  check(await typing() && await seen() === 'CANVAS', 'the caret stays when the keyboard opens');
+  await tap(190, 122);
+  await tap(190, 122);
+  check(await typing() && await seen() === '', 'tapping the text field again keeps the keyboard');
+  await page.keyboard.type('4711', { delay: 40 });
+  await tap(190, 195);  // repeat
+  check(await typing() && await seen() === '', 'and so does tapping the next text field');
+  await page.screenshot({ path: join(DIST, 'web-keyboard.png') });
+  await enter('4711');
+  check(!await typing(), 'the keyboard closes with the dialog');
+  await page.evaluate(() => history.back());
+  await page.waitForTimeout(600);
+  await tap(332, 23);  // management, asks for the PIN now
+  await enter('0000');
+  check(await typing(), 'a wrong PIN can be corrected at once');
+  await enter('4711');
+  check(!await typing(), 'the right PIN is accepted');
+  await page.screenshot({ path: join(DIST, 'web-pin.png') });
+  await context.close();
+  server.close();
+}
+
 async function testPage(browser) {
   const server = await serve('web');
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -170,7 +224,7 @@ async function testPage(browser) {
     executablePath: process.env.CHROME || undefined,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
-  const results = await Promise.allSettled([testRules(browser), testPage(browser), testSound(browser)]);
+  const results = await Promise.allSettled([testRules(browser), testPage(browser), testSound(browser), testKeyboard(browser)]);
   for (const result of results) if (result.status === 'rejected') check(false, result.reason.stack);
   await browser.close();
   process.exit(failed ? 1 : 0);

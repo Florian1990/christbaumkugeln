@@ -71,6 +71,7 @@ export async function start(config) {
         if (total > 0) [progress.value, progress.max] = [current, total];
       },
     });
+    Christbaum.tameKeyboard(document.getElementById('canvas'));
     status.remove();
     navigator.storage?.persist?.().catch(() => {});
   } catch (error) {
