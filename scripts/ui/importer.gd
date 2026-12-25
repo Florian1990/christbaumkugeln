@@ -22,8 +22,13 @@ static func choose_file(host: Node, mode: FileDialog.FileMode, action: Callable)
 
 
 static func start(host: Node, done: Callable) -> void:
-	choose_file(host, FileDialog.FILE_MODE_OPEN_FILE,
-		func(file: String) -> void: import_from(host, file, done))
+	var action := func(file: String) -> void:
+		if is_instance_valid(host):
+			import_from(host, file, done)
+	if Web.active():
+		Web.choose_file(action)
+	else:
+		choose_file(host, FileDialog.FILE_MODE_OPEN_FILE, action)
 
 
 static func import_from(host: Node, file: String, done: Callable) -> void:

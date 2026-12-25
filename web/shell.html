@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>$GODOT_PROJECT_NAME</title>
+<meta name="theme-color" content="#170e0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Christbaum">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-apple.png">
+<style>
+  html, body { position: fixed; inset: 0; margin: 0; overflow: hidden; background: #170e0a; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  canvas { display: block; outline: none; }
+  #status { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 1.5rem; padding: 2rem; background: #170e0a; color: #fbf1dc;
+    font: 1.1rem/1.5 Georgia, serif; text-align: center; }
+  #status img { width: 8rem; }
+  #status progress { width: 60%; max-width: 18rem; accent-color: #c9973f; }
+  #status p { max-width: 26rem; margin: 0; white-space: pre-line; }
+  #status button { padding: .7rem 1.4rem; border: 0; border-radius: .6rem; background: #23603a; color: #fff; font: inherit; }
+  #insets { position: fixed; visibility: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left); }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="insets"></div>
+<div id="status">
+  <img src="icon-192.png" alt="">
+  <progress></progress>
+  <p hidden></p>
+  <button hidden></button>
+</div>
+<script src="$GODOT_URL"></script>
+<script type="module">
+import { start } from './start.js';
+start($GODOT_CONFIG);
+</script>
+</body>
+</html>

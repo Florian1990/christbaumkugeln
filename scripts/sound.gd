@@ -19,6 +19,8 @@ func _ready() -> void:
 	_effects.stream = poly
 	_effects.play()
 	apply_volume()
+	if Web.active():
+		Web.on_hidden(func(hidden: bool) -> void: _music.stream_paused = hidden)
 
 
 func apply_volume() -> void:

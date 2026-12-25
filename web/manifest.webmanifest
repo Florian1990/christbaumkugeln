@@ -1,0 +1,19 @@
+{
+  "id": "/christbaumkugeln/spielen/",
+  "name": "Christbaumkugeln",
+  "short_name": "Christbaum",
+  "description": "Jeden Tag eine Kugel vom Christbaum nehmen und eine Botschaft lesen.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#170e0a",
+  "theme_color": "#170e0a",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

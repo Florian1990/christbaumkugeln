@@ -16,10 +16,11 @@ var _failed := 0
 var _checks := 0
 
 
-func _init() -> void:
+func _initialize() -> void:
 	for method in get_method_list():
 		if method.name.begins_with("test_"):
 			print(method.name)
+			await process_frame  # lets the browser show it and breathe
 			call(method.name)
 	print("%d checks, %d failed" % [_checks, _failed])
 	quit(1 if _failed else 0)
@@ -394,6 +395,8 @@ func _shape(value: Variant) -> String:
 
 
 func test_files_made_by_hand() -> void:
+	if Web.active():
+		return  # about files of the repository and a Python script
 	var store: Node = StoreScript.new()
 	var read: Array = store.read_export("res://examples/christbaum-texte.json")
 	check(read[0] == Migrations.Result.OK and read[1][0].entries.size() == 12, "example")
@@ -490,7 +493,11 @@ func test_obfuscation() -> void:
 
 func test_passwords() -> void:
 	# Official test vector of the Argon2 reference implementation.
-	check(Argon2.verify("password", "$argon2id$v=19$m=65536,t=2,p=1$c29tZXNhbHQ$CTFhFdXPJO1aFaMaO6Mm5c8y7cJHAph8ArZWb2GRPPc"), "test vector")
+	check(Passwords.verify({"hash": "$argon2id$v=19$m=65536,t=2,p=1$c29tZXNhbHQ$CTFhFdXPJO1aFaMaO6Mm5c8y7cJHAph8ArZWb2GRPPc"},
+		"password"), "test vector")
+	# Made on Linux: the browser has its own implementation, but has to open the same files.
+	check(Passwords.verify({"hash": "$argon2id$v=19$m=65536,t=3,p=1$MjRkOThmMWQ2MjFlZjBlODhlNWRjZDQzYjQ2Nzg1ZjI$wBHSbYl/inyhmo6+YIW4IT6Cm/QII034s+AbJDw3sCQ"},
+		"Pässwort 🎄"), "made on another platform")
 	var record := Passwords.create("Pässwort 🎄")
 	check(record.hash.begins_with("$argon2id$v=19$m=65536,t=3,p=1$"), "Argon2id: " + record.hash)
 	check(Passwords.verify(record, "Pässwort 🎄") and not Passwords.verify(record, "Passwort"), "verify")
@@ -592,6 +599,8 @@ func test_tampering() -> void:
 
 
 func test_all_captions_exist() -> void:
+	if Web.active():
+		return  # about the source code, which is not part of an export
 	var texts: Dictionary = load("res://scripts/i18n.gd").TEXTS
 	var pattern := RegEx.create_from_string('"([A-Z]{2,}(?:_[A-Z]+)*)"')
 	for folder: String in ["res://scripts/", "res://scripts/ui/"]:

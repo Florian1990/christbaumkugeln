@@ -1,6 +1,6 @@
 # Started by hand (Actions > Release > Run workflow): tests and builds the version named in
-# project.godot, then publishes the Flatpak repository on GitHub Pages and a GitHub release
-# with the tag v<version>. See docs/RELEASE.md.
+# project.godot, then publishes the Flatpak repository and the game for browsers on GitHub Pages
+# and a GitHub release with the tag v<version>. See docs/RELEASE.md.
 name: Release
 
 on:
@@ -18,7 +18,7 @@ jobs:
   build:
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -47,7 +47,8 @@ jobs:
           unzip -q godot.zip
           sudo install -m755 "Godot_v$GODOT-stable_linux.x86_64" /usr/local/bin/godot
           mkdir -p ~/.local/share/godot/export_templates/$GODOT.stable
-          unzip -qjo templates.zip 'templates/linux_*.x86_64' 'templates/windows_*x86_64*' templates/version.txt \
+          unzip -qjo templates.zip 'templates/linux_*.x86_64' 'templates/windows_*x86_64*' \
+            'templates/web_nothreads_*' templates/version.txt \
             -d ~/.local/share/godot/export_templates/$GODOT.stable
           rm -f godot.zip templates.zip Godot_v*
           sudo apt-get update -qq
@@ -56,6 +57,15 @@ jobs:
 
       - name: Test and build
         run: tools/build.sh
+
+      - name: Test the version for browsers
+        env:
+          CHROME: /usr/bin/google-chrome
+          NODE_PATH: ${{ runner.temp }}/node/node_modules
+        run: |
+          npm install --silent --no-audit --no-fund --prefix "$RUNNER_TEMP/node" playwright-core@1.63.0
+          tools/build_web.sh tests
+          node tools/test_web.cjs
 
       - name: Pack the Flatpak
         env:
