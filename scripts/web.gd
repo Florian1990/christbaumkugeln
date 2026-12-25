@@ -71,8 +71,3 @@ static func insets() -> Vector4:
 ## The back button of Android. action may call js().leave() to leave the page.
 static func on_back(action: Callable) -> void:
 	js().onBack(_callback("back", action))
-
-
-## action gets true when the page goes to the background.
-static func on_hidden(action: Callable) -> void:
-	js().onHidden(_callback("hidden", action))

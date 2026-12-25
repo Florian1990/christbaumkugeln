@@ -19,8 +19,6 @@ func _ready() -> void:
 	_effects.stream = poly
 	_effects.play()
 	apply_volume()
-	if Web.active():
-		Web.on_hidden(func(hidden: bool) -> void: _music.stream_paused = hidden)
 
 
 func apply_volume() -> void:
@@ -40,7 +38,7 @@ func play(effect: String) -> void:
 
 
 func _notification(what: int) -> void:
-	# On phones the music must not go on in the background.
+	# On phones the music must not go on in the background. In the browser web/audio.js sees to that.
 	if what == NOTIFICATION_APPLICATION_PAUSED:
 		_music.stream_paused = true
 	elif what == NOTIFICATION_APPLICATION_RESUMED:

@@ -1,8 +1,8 @@
 // Tests the version for browsers in Chromium: the rules (tests/run_tests.gd), start, playing offline,
-// updates and two windows at once. Run after "tools/build_web.sh" and "tools/build_web.sh tests":
+// updates, sound, keyboard and two windows at once. Run after "tools/build_web.sh" and "tools/build_web.sh tests":
 //   node tools/test_web.cjs
 // Needs Node and Playwright (npm install playwright-core). CHROME: path of the browser, if
-// Playwright did not install one itself. Writes dist/web.png.
+// Playwright did not install one itself. Writes dist/web*.png.
 const { createHash } = require('crypto');
 const { readFileSync, existsSync } = require('fs');
 const { createServer } = require('http');
@@ -73,6 +73,107 @@ async function testRules(browser) {
   server.close();
 }
 
+/** Sound that got stuck, like in Safari after a break, has to come back without a tap. */
+async function testSound(browser) {
+  const server = await serve('web');
+  const context = await browser.newContext({ hasTouch: true, isMobile: true });
+  await context.addInitScript(() => {
+    const Original = window.AudioContext;
+    window.stuck = false;
+    window.AudioContext = class extends Original {
+      constructor(...options) {
+        super(...options);
+        window.sound = this;
+      }
+      get currentTime() { return window.stuck ? 1 : super.currentTime; }
+      suspend() {
+        window.stuck = false;
+        return super.suspend();
+      }
+    };
+  });
+  const page = await open(context, server.url);
+  await started(page);
+  await page.touchscreen.tap(5, 300);
+  const plays = () => page.waitForFunction(() => sound.state === 'running' && !stuck, null, { timeout: 8000 });
+  await plays();
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { stuck = true; });
+  await plays();
+  check(true, 'sound that stands still is woken');
+  await page.evaluate(() => sound.suspend());
+  await plays();
+  check(true, 'sound that was interrupted is woken');
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(2500);
+  check(await page.evaluate(() => sound.state) === 'suspended', 'silent in the background');
+  await page.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await plays();
+  check(true, 'and back again afterwards');
+  await context.close();
+  server.close();
+}
+
+/** The caret and the on-screen keyboard while a PIN is entered. Taps where things are in a window of 390 x 664. */
+async function testKeyboard(browser) {
+  const server = await serve('web');
+  const context = await browser.newContext({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, locale: 'de-DE' });
+  await context.addInitScript(() => {
+    localStorage.setItem('christbaumkugeln-install-hint', '1');
+    // Chromium has no on-screen keyboard here: pretend that it covers the lower part.
+    window.typing = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName);
+    Object.defineProperty(visualViewport, 'height', { get: () => (typing() ? 364 : 664) });
+    window.events = [];
+    document.addEventListener('focusout', (event) => events.push(event.target.tagName));
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('canvas').addEventListener('blur', () => events.push('the game lost its focus'));
+    });
+  });
+  const page = await open(context, server.url);
+  await started(page);
+  await page.waitForTimeout(700);
+  const tap = async (x, y, time = 600) => {
+    await page.touchscreen.tap(x, y);
+    await page.waitForTimeout(time);
+  };
+  const seen = () => page.evaluate(() => events.splice(0).join());
+  const typing = () => page.evaluate(() => typing());
+  const enter = async (pin) => {
+    await page.keyboard.type(pin, { delay: 40 });
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(2500);
+  };
+  await tap(332, 23);  // management
+  await tap(180, 100);  // protection and files
+  await tap(96, 250);  // set PIN
+  check(await typing() && await seen() === 'CANVAS', 'the caret stays when the keyboard opens');
+  await tap(190, 122);
+  await tap(190, 122);
+  check(await typing() && await seen() === '', 'tapping the text field again keeps the keyboard');
+  await page.keyboard.type('4711', { delay: 40 });
+  await tap(190, 195);  // repeat
+  check(await typing() && await seen() === '', 'and so does tapping the next text field');
+  await page.screenshot({ path: join(DIST, 'web-keyboard.png') });
+  await enter('4711');
+  check(!await typing(), 'the keyboard closes with the dialog');
+  await page.evaluate(() => history.back());
+  await page.waitForTimeout(600);
+  await tap(332, 23);  // management, asks for the PIN now
+  await enter('0000');
+  check(await typing(), 'a wrong PIN can be corrected at once');
+  await enter('4711');
+  check(!await typing(), 'the right PIN is accepted');
+  await page.screenshot({ path: join(DIST, 'web-pin.png') });
+  await context.close();
+  server.close();
+}
+
 async function testPage(browser) {
   const server = await serve('web');
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -123,7 +224,7 @@ async function testPage(browser) {
     executablePath: process.env.CHROME || undefined,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
-  const results = await Promise.allSettled([testRules(browser), testPage(browser)]);
+  const results = await Promise.allSettled([testRules(browser), testPage(browser), testSound(browser), testKeyboard(browser)]);
   for (const result of results) if (result.status === 'rejected') check(false, result.reason.stack);
   await browser.close();
   process.exit(failed ? 1 : 0);

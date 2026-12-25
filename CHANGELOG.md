@@ -2,6 +2,13 @@
 
 Versionen nach [SemVer](docs/VERSIONING.md).
 
+## 4.2.1
+
+- Browser und Handy: Bleibt der Ton nach dem Start oder nach einer Pause im Hintergrund hängen, weckt ihn das
+  Spiel nach wenigen Sekunden von selbst. Bisher konnte es lange dauern, bis die Musik begann.
+- Handy und Tablet: Der Cursor bleibt sichtbar, wenn die Bildschirmtastatur erscheint, und erneutes Tippen ins
+  Textfeld schließt sie nicht mehr. Der Cursor ist außerdem breiter.
+
 ## 4.2.0
 
 - Neu für **Handy, Tablet und Browser**: Das Spiel läuft unter

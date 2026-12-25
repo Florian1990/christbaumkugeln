@@ -1,5 +1,7 @@
 // What the game needs from the browser, called by scripts/web.gd as window.Christbaum.
 import { hash, verify } from './argon2.js';
+import './audio.js';
+import { keyboardHeight, tameKeyboard } from './keyboard.js';
 
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
   || (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
@@ -65,10 +67,8 @@ window.Christbaum = {
   },
 
   /** Part of the window height hidden by the on-screen keyboard. */
-  keyboard() {
-    const hidden = 1 - (window.visualViewport?.height ?? innerHeight) / innerHeight;
-    return hidden > 0.15 ? hidden : 0;  // less is only a bar of the browser
-  },
+  keyboard: keyboardHeight,
+  tameKeyboard,
 
   /** Space for notches and round corners as part of the window: "left,top,right,bottom" */
   insets() {
@@ -95,10 +95,6 @@ window.Christbaum = {
     } catch {
       return false;  // storage is switched off
     }
-  },
-
-  onHidden(done) {
-    document.addEventListener('visibilitychange', () => done(document.hidden));
   },
 
   /** Back button of Android: done() closes a dialog, or calls leave() if none is open. */

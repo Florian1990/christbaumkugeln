@@ -58,6 +58,7 @@ static func make_theme() -> Theme:
 		theme.set_stylebox("normal", type, box(Color.WHITE, 12, Color(GOLD, 0.7), 2, 14))
 		theme.set_stylebox("focus", type, box(Color.TRANSPARENT, 12, GREEN, 3, 14))
 		theme.set_color("caret_color", type, INK)
+		theme.set_constant("caret_width", type, 3)  # 1 vanishes between the pixels of small windows
 		theme.set_color("selection_color", type, Color(GOLD, 0.45))
 		theme.set_color("font_placeholder_color", type, Color(FAINT, 0.7))
 
